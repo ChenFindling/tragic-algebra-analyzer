@@ -1669,6 +1669,18 @@ def sent_to_tool1(facts: dict) -> str:
     needs everything. Counting annual net-income facts by taxonomy decides:
     us-gaap USD facts at least matching ifrs-full facts means the ordinary
     reader already reads this company better than this page can.
+
+    PAGE 6 EDIT (29 Nov 2026, the JD catch). The body above shipped only
+    the taxonomy half of its own rule: it counted us-gaap USD rows against
+    ifrs-full rows and never asked whether USD dominates the filer's OWN
+    facts. JD files US GAAP in CNY — 37 USD convenience translations
+    beside 111 CNY facts — so the router saw 37 >= 0 and sent it to tool
+    1, whose foreign gate (correctly) refused it back: two pages each
+    claiming the other. The currency half is now the EXACT COMPLEMENT of
+    tool 1's gate: tool 1 refuses when the biggest foreign count is at
+    least the USD count, so this router sends only when USD is STRICTLY
+    bigger, and an exact tie stays here. No filer can be refused by both
+    pages, by construction.
     """
     us_n = 0
     tax = facts.get("facts", {}).get("us-gaap", {})
@@ -1683,7 +1695,9 @@ def sent_to_tool1(facts: dict) -> str:
             if unit == "shares":
                 continue
             if_n += sum(1 for r in rows if r.get("form") in ANNUAL_FORMS)
-    if us_n and us_n >= if_n:
+    _ccy = currency_facts(facts, CONCEPTS["N"][0] + CONCEPTS["N"][1])
+    _fx_max = max((n for u, n in _ccy.items() if u != "USD"), default=0)
+    if us_n and us_n >= if_n and _ccy.get("USD", 0) > _fx_max:
         return ("this company reports in US GAAP in US dollars, so it needs nothing this page "
                 "adds — use the **Tragic Algebra Analyzer** page instead (or the Financials "
                 "Checker if it is a bank, insurer or REIT). A 40-F filer like Shopify still "
@@ -5654,6 +5668,19 @@ def self_test() -> list[tuple[str, bool, str]]:
     out.append(("...and an IFRS filer stays on this page",
                 sent_to_tool1(_eur) == "" and sent_to_tool1(_jpy) == "",
                 "no routing sentence"))
+    #     The JD catch (29 Nov 2026): a US-GAAP filer in a FOREIGN currency
+    #     must stay — USD convenience translations are not a reporting
+    #     currency. The router is the exact complement of tool 1's foreign
+    #     gate, which refuses on foreign >= USD, so the exact tie stays too.
+    _jd = {"facts": {"us-gaap": {"NetIncomeLoss":
+           {"units": {"CNY": _facts_fx(0, 0, 0, 12), "USD": _facts_fx(0, 0, 0, 4)}}}}}
+    _jdt = {"facts": {"us-gaap": {"NetIncomeLoss":
+            {"units": {"CNY": _facts_fx(0, 0, 0, 5), "USD": _facts_fx(0, 0, 0, 5)}}}}}
+    out.append(("...and a US-GAAP filer in a foreign currency stays (the JD catch) — "
+                "the router is tool 1's exact complement",
+                sent_to_tool1(_jd) == "" and sent_to_tool1(_jdt) == ""
+                and "Tragic Algebra Analyzer" in sent_to_tool1(_shop),
+                "CNY-dominant and the exact tie stay; USD-dominant still routes"))
 
     # 19. The financial gate, this page's own sentence.
     _f = nonus_financial_refusal("6331", "Fire, Marine & Casualty Insurance")
