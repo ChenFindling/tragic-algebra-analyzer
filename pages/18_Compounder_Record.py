@@ -41,6 +41,18 @@ floor, so it never needs the rule; this page finds its dates elsewhere
 and must refuse by name. (The working-cash box also sits inside the
 form here, so changing it does not clear the page.)
 
+AFTER THE NINE LIVE RUNS (second deploy, 11 Dec 2026): every table
+takes one precision per unit and widens its decimals until each derived
+cell reproduces from the cells printed beside it, capped at six
+decimals, with a caption naming whatever still fails; no figure is
+changed to fit, and every figure is still computed from unrounded
+values. The capital addition is formatted by this page, because page
+16's helper chose its decimals row by row. Under the return table the
+page prints, when they apply: the zero-entry sentence once per filed
+zero, the proof of the join when the page-local rung serves a year, and
+page 16's three notes about a base short of the complete one, each only
+when a base reads. The year-end sentence is this page's own.
+
 The reader below is the Tragic Algebra Analyzer's, per the kit's
 per-page copy pattern, byte-verbatim with ZERO divergence: tool 1's
 span of 16 Nov 2026, Engine 209, lines[30:6107] of the tool-1 file,
@@ -6303,12 +6315,35 @@ CR_SHARE_NONE = ("Share count: the engine's served series. Its panel "
 CR_FLOOR_SENT = ("Capital needs the year's revenue for its working-cash "
                  "part, so a year whose revenue is not read refuses.")
 
+# Four sentences added after the nine live runs of 11 Dec 2026, each
+# ruled by Chen. The year-end sentence replaces page 16's, which claims
+# one direction and speaks of "a page about acquirers".
+CR_YEAR_END_OWN = (
+    "Capital is measured at each year's own end, not averaged over the "
+    "year. In a year when capital grew, the base is larger than the "
+    "capital that earned that year's operating profit, so the printed "
+    "return is on the low side; in a year when capital shrank, it is on "
+    "the high side.")
+CR_NOTES_LEAD = (
+    "These notes are the reader's own, written for the Tragic Algebra "
+    "Analyzer. Where they speak of net cash, the seed, IV15 or Model "
+    "settings, they mean that page, not this one.")
+CR_SBC_CAPTION = (
+    "GAAP stock comp is the engine's figure. A year in which the filer "
+    "tagged no charge reads as zero there, so owners' earnings for that "
+    "year can only be too low.")
+CR_READER_REFUSAL = (
+    "That sentence is the reader's own, written for the Tragic Algebra "
+    "Analyzer. This page reads through the same reader and stops where "
+    "it stops.")
+
 CR_FIXED_SENTENCES = (
     CR_OWN_DESIGN, CR_RECORD_SENT, CR_WINDOW_SENT, CR_NOMINAL, CR_SIZE,
     CR_BASE, CR_TURN, CR_DEPENDENCE, CR_BOUGHT, CR_BASIS_SENT,
     CR_FIRST_ROW, CR_REV_ONE_TAG, CR_NOISE, CR_HB_LATEST, CR_CONTRAST,
     CR_RONC_SENT, CR_BUYBACK_CAPTION, CR_DIV_POINTER, CR_SA_POINTER_TAIL,
-    CR_SHARE_NONE, CR_FLOOR_SENT)
+    CR_SHARE_NONE, CR_FLOOR_SENT, CR_YEAR_END_OWN, CR_NOTES_LEAD,
+    CR_SBC_CAPTION, CR_READER_REFUSAL)
 
 # >>> MF-LEGS BLOCK START
 # Decision of record (Chen, 18 Sep 2026): this block builds as ONE
@@ -6566,13 +6601,6 @@ CR_PARTIAL_INT = (
     "return is HIGHER than the complete line would give.")
 
 
-CR_YEAR_END_CAVEAT = (
-    "Capital is measured at each year's own end, so a year's deals sit "
-    "in the base before they have contributed a full year of operating "
-    "income — the conservative direction for a page about acquirers, "
-    "stated rather than smoothed.")
-
-
 def cr_dated_instant(facts: dict, tag: str) -> dict[str, float]:
     """{end date: $M} for one instant element, ANNUAL FORMS ONLY, latest
     filing winning per date. Date-keyed on purpose (the NN doctrine,
@@ -6609,31 +6637,6 @@ def cr_nearest(dated: dict[str, float], end: str) -> tuple[str, float] | None:
     before = [e for e in dated if e <= end]
     pick = max(before) if before else min(dated)
     return pick, dated[pick]
-
-
-def cr_add_arith(parts: list[float]) -> str:
-    """a + b + c printed at the coarsest precision where the DISPLAYED
-    terms reproduce the DISPLAYED total exactly — mf_arith's rule on
-    addition, for the capital line the page exists to print — WITH the
-    floor PDEX FY2017 forced (30 Sep 2026): no NONZERO term may
-    display as zero, because on this page a printed 0 means a filed
-    zero, and "7 + 0 + 0 = 7" over goodwill of 0.112 asserts absence
-    the filings deny. True zeros keep their 0 (NFLX's never-tagged
-    lines really do enter at 0.0)."""
-    nd0 = 0
-    for p in parts:
-        if p != 0:
-            while nd0 < 6 and float(f"{abs(p):.{nd0}f}") == 0.0:
-                nd0 += 1
-    for nd in range(nd0, 7):
-        fs = [f"{p:,.{nd}f}" for p in parts]
-        tot = sum(parts)
-        ft = f"{tot:,.{nd}f}"
-        redo = sum(float(x.replace(",", "")) for x in fs)
-        if f"{redo:,.{nd}f}" == ft:
-            return " + ".join(fs) + f" = {ft}"
-    fs = [f"{p:,.6f}" for p in parts]
-    return " + ".join(fs) + f" = {sum(parts):,.6f}"
 
 
 def cr_acq_read(facts: dict) -> dict:
@@ -6691,6 +6694,25 @@ def cr_gw_int_read(facts: dict) -> dict:
         else:
             out["int_never"] = True
     return out
+
+
+def cr_coincide(gw_never: bool, int_never: bool,
+                acq_window_total) -> str:
+    """The zero-with-clause sentence for never-tagged-anywhere lines,
+    with the conditional second sentence the NFLX census forced: spend
+    filed while goodwill is never tagged means the premium paid is
+    invisible, and saying only 'the bases coincide' would misdescribe
+    a filer that spent \\$1.5B on studios."""
+    if not (gw_never and int_never):
+        return ""
+    s = ("No goodwill or intangibles line is presented in this filer's "
+         "tagged statements, so the two capital bases coincide: the "
+         "return below stands on tangible capital alone.")
+    if acq_window_total and acq_window_total > 0:
+        s += (" Acquisition spend IS filed, so whatever premium was "
+              "paid in those deals is not visible to this page's "
+              "capital base.")
+    return s
 
 
 def _cr_flow(facts: dict, spec: tuple) -> dict[int, float]:
@@ -6924,13 +6946,12 @@ CR_PINS = (
     ('CR_INT_PRIMARY', '16', '7d4cdeb8b3a5f1386e4d71ff390aff42'),
     ('CR_INT_FALLBACK', '16', 'cf037bf43c94df702024bb299fa5df1f'),
     ('CR_PARTIAL_INT', '16', '4d56e8f415f0c2202c1be02785f37949'),
-    ('CR_YEAR_END_CAVEAT', '16', '273c637b4cb1870985f2b806a81b212f'),
     ('cr_dated_instant', '16', '6c1c7532c03affbbd0777118eceaec79'),
     ('cr_at', '16', '1fc1b64075e9141b04ea945dc615cfaf'),
     ('cr_nearest', '16', 'c632d46ac9d080c0f9f451a73edf9b00'),
-    ('cr_add_arith', '16', '29514e63f6a644103bb467fd1e3cee49'),
     ('cr_acq_read', '16', '43f48167db60d24fcd0a90149c2fd170'),
     ('cr_gw_int_read', '16', '1181e8deef23f8ba8d3e3a2bb7c16ab9'),
+    ('cr_coincide', '16', 'a955ea1618aea6e3857d06e550c68c2d'),
     ('_cr_flow', '16', '2b10befae2d780ca31dc129ef556ab7d'),
     ('_cr_group_at', '16', '84c47430867ea0a0077c93bbd627cb71'),
     ('_cr_facts', '16', 'e97781d8a2ea177eec4949c2181db72b'),
@@ -7017,6 +7038,63 @@ def cr_pct(x, nd: int = 1, sign: bool = False) -> str:
     if cr_num(s) == 0:
         s = f"{0:,.{nd}f}"
     return s
+
+
+# ── one precision per table (Chen, 11 Dec 2026, after the CLMB run) ──
+# Every derived cell is computed from UNROUNDED figures and is never
+# changed to fit. What changes is how many decimals its operands show:
+# a table widens until each derived cell reproduces from the cells
+# printed beside it, up to a cap. Past the cap the table says so.
+CR_ND_CAP = 6     # on a $M column, six decimals is whole dollars
+
+
+def cr_p(v, nd: int) -> float:
+    """A figure as it reads once printed at nd decimals."""
+    return cr_num(cr_fmt(v, nd))
+
+
+def cr_widen(base: int, fails_at) -> tuple[int, list[str]]:
+    """(decimals, cells that still do not reproduce): the fewest
+    decimals from base to the cap at which fails_at(nd) is empty."""
+    fails: list[str] = []
+    for nd in range(min(base, CR_ND_CAP), CR_ND_CAP + 1):
+        fails = fails_at(nd)
+        if not fails:
+            return nd, []
+    return CR_ND_CAP, fails
+
+
+def cr_cap_caption(fails: list[str]) -> str:
+    """The sentence a table prints when widening ran out."""
+    if not fails:
+        return ""
+    return ("At six decimals these cells still do not reproduce from "
+            "the figures printed beside them: " + ", ".join(fails)
+            + ". They are computed from the unrounded figures and are "
+            "not changed to fit.")
+
+
+def cr_line_fails(name: str, window: list[int], cells: list[dict],
+                  levels: dict, rate: dict, nd: int,
+                  growth: bool = True) -> list[str]:
+    """Growth cells and the compound rate of one line that do NOT
+    reproduce from the levels printed at nd decimals."""
+    fails = []
+    if growth:
+        for i, c in enumerate(cells):
+            if c["growth"] is None:
+                continue
+            pa = cr_p(levels[window[i - 1]], nd)
+            pb = cr_p(levels[c["fy"]], nd)
+            if pa <= 0 or cr_pct(pb / pa - 1.0) != cr_pct(c["growth"]):
+                fails.append(f"{name} growth FY{c['fy']}")
+    if rate["rate"] is not None:
+        ps_, pe = cr_p(rate["start"], nd), cr_p(rate["end"], nd)
+        if (ps_ <= 0 or pe <= 0 or cr_pct(
+                (pe / ps_) ** (1.0 / rate["span"]) - 1.0)
+                != cr_pct(rate["rate"])):
+            fails.append(f"{name} compound rate")
+    return fails
 
 
 def cr_cal_reason(f_new: int, f_old: int, cal: dict, dups: dict) -> str:
@@ -7194,35 +7272,61 @@ def cr_ps_dp(pairs: list[tuple[float, float]]) -> int:
     return 4
 
 
-def cr_ps_precision(rows: list[dict], nd_ps: int) -> tuple[int, int]:
-    """(money decimals, share decimals) at which BOTH printed identities
-    hold on every measured row: net income + GAAP charge - true cost =
-    owners' earnings, and owners' earnings / shares = the per-share
-    figure. Arithmetic a reader checks by hand must check by hand."""
+def cr_ps_precision(rows: list[dict], nd_ps: int,
+                    nd_t: int = 1) -> tuple[int, int, list[str]]:
+    """(money decimals, share decimals, cells that still fail) at which
+    the printed table reproduces on every measured row: net income +
+    GAAP charge - true cost = owners' earnings; owners' earnings /
+    shares = the per-share figure; and the owners' earnings and net
+    income columns add up to the pooled totals printed under the table
+    (at nd_t decimals). Arithmetic a reader checks by hand must check."""
     money = [v for r in rows for v in (r["N"], r["G"], r["omega"], r["OE"])
              if v is not None]
     nd0 = cr_nd(money, max(1, money_decimals(money)))
+    kept = [r for r in rows if r["OE"] is not None]
 
-    def _ok(nd: int, ns: int) -> bool:
-        for r in rows:
-            if r["OE"] is None:
-                continue
-            p = [float(f"{r[k]:.{nd}f}") for k in ("N", "G", "omega", "OE")]
-            if f"{p[0] + p[1] - p[2]:.{nd}f}" != f"{p[3]:.{nd}f}":
-                return False
+    def _fails(nd: int, ns: int) -> list[str]:
+        out = []
+        for r in kept:
+            p = [cr_p(r[k], nd) for k in ("N", "G", "omega", "OE")]
+            if cr_fmt(p[0] + p[1] - p[2], nd) != cr_fmt(p[3], nd):
+                out.append(f"FY{r['fy']} owners' earnings")
             if r["ps"] is not None:
-                sh = float(f"{r['sh']:.{ns}f}")
-                if sh == 0 or (f"{p[3] / sh:.{nd_ps}f}"
-                               != f"{r['ps']:.{nd_ps}f}"):
-                    return False
-        return True
+                sh = cr_p(r["sh"], ns)
+                if sh == 0 or (cr_fmt(p[3] / sh, nd_ps)
+                               != cr_fmt(r["ps"], nd_ps)):
+                    out.append(f"FY{r['fy']} per share")
+        for key, nm in (("OE", "pooled owners' earnings"),
+                        ("N", "pooled net income")):
+            if kept and (cr_fmt(sum(cr_p(r[key], nd) for r in kept), nd_t)
+                         != cr_fmt(sum(r[key] for r in kept), nd_t)):
+                out.append(nm)
+        return out
 
-    for total in range(nd0 + 1, 13):
-        for nd in range(nd0, 7):
+    last: list[str] = []
+    for total in range(nd0 + 1, 2 * CR_ND_CAP + 1):
+        for nd in range(nd0, CR_ND_CAP + 1):
             ns = total - nd
-            if 1 <= ns <= 6 and _ok(nd, ns):
-                return nd, ns
-    return 6, 6
+            if 1 <= ns <= CR_ND_CAP:
+                last = _fails(nd, ns)
+                if not last:
+                    return nd, ns, []
+    return CR_ND_CAP, CR_ND_CAP, _fails(CR_ND_CAP, CR_ND_CAP)
+
+
+def cr_pooled_nd(rows: list[dict]) -> tuple[int, list[str]]:
+    """Decimals for the two pooled totals: one, widened until the pooled
+    dE reproduces from the totals as printed."""
+    kept = [r for r in rows if r["OE"] is not None]
+    s_oe, s_n = sum(r["OE"] for r in kept), sum(r["N"] for r in kept)
+    if not kept or s_n <= 0:
+        return 1, []
+
+    def _f(nd: int) -> list[str]:
+        pn = cr_p(s_n, nd)
+        ok_ = pn > 0 and f"{cr_p(s_oe, nd) / pn:.1%}" == f"{s_oe / s_n:.1%}"
+        return [] if ok_ else ["pooled ΔE"]
+    return cr_widen(1, _f)
 
 
 def cr_strip_levels(latest: float, prior: float, nd_ps: int) -> str:
@@ -7233,7 +7337,7 @@ def cr_strip_levels(latest: float, prior: float, nd_ps: int) -> str:
     return s if len(s) <= CR_METRIC_DELTA_MAX else "see table"
 
 
-def cr_pooled_line(years) -> str:
+def cr_pooled_line(years, nd: int = 1) -> str:
     """The pooled dE under the per-share table, the figure the noise
     sentence points at. pool() RAISES when every year is excluded or
     pooled net income is zero (the APLD crash of 16 Nov 2026), so it is
@@ -7249,8 +7353,8 @@ def cr_pooled_line(years) -> str:
     if not p.dE_defined:
         return "No pooled ΔE: pooled net income is not positive."
     return (f"Pooled over the {p.years} measured years: ΔE {p.dE:.1%} "
-            f"(owners' earnings {p.sum_OE:,.1f} over net income "
-            f"{p.sum_N:,.1f}, $M).")
+            f"(owners' earnings {cr_fmt(p.sum_OE, nd)} over net income "
+            f"{cr_fmt(p.sum_N, nd)}, $M).")
 
 
 def cr_share_label(tags: list[dict]) -> tuple[str, bool]:
@@ -7461,14 +7565,17 @@ def cr_sti_at(facts: dict, fy: int, end: str) -> dict:
     4. Dark at this date: enters at zero ONLY when the nearest filed
        value is exactly zero (CLMB: last filed 2013-12-31 at $0.00M).
        This is the understating side. Any other dark date refuses."""
-    out = {"val": None, "tag": "", "mark": "", "why": "", "never": False}
+    out = {"val": None, "tag": "", "mark": "", "why": "", "never": False,
+           "proof": None}
     span_all: dict[str, float] = {}
+    span_tag: dict[str, str] = {}
     for tag in BALANCE["sti"]:
         dd = cr_dated_instant(facts, tag)
         if end in dd and not out["tag"]:
             out["val"], out["tag"] = dd[end], tag
         for e, v in dd.items():
-            span_all.setdefault(e, v)
+            if e not in span_all:
+                span_all[e], span_tag[e] = v, tag
     if out["tag"]:
         return out
     rung = cr_dated_instant(facts, CR_STI_RUNG_TAG)
@@ -7476,7 +7583,10 @@ def cr_sti_at(facts: dict, fy: int, end: str) -> dict:
                  for e, v in span_all.items())
     if end in rung:
         if proven:
+            e0 = max(e for e, v in span_all.items()
+                     if e in rung and abs(rung[e] - v) <= CR_JOIN_TOL)
             out["val"], out["tag"] = rung[end], CR_STI_RUNG_TAG
+            out["proof"] = (e0, span_all[e0], span_tag[e0])
             return out
         out["why"] = (
             f"no short-term investments fact at FY{fy}'s balance date "
@@ -7495,13 +7605,9 @@ def cr_sti_at(facts: dict, fy: int, end: str) -> dict:
         return out
     near = cr_nearest(known, end)
     if near[1] == 0.0:
-        word = "last filed" if near[0] <= end else "first filed"
         out["val"] = 0.0
-        out["mark"] = (
-            f"FY{fy}: short-term investments entered at zero. No fact at "
-            f"{end}; {word} {near[0]} at $0.00M. If the line exists "
-            "under an element this page does not read, the base is too "
-            "large and the return too low.")
+        out["mark"] = {"word": ("last filed" if near[0] <= end
+                                else "first filed"), "date": near[0]}
         return out
     out["why"] = cr_lapse_reason("short-term investments", fy, end, known)
     return out
@@ -7532,9 +7638,10 @@ def cr_capital_rows(years, meta: dict, facts: dict, gi: dict,
     for y in years:
         fy = y.fy
         r = {"fy": fy, "excluded": y.excluded, "why": "", "roic": None,
-             "adj": None, "adj_why": "", "arith": "", "ebit": None,
+             "adj": None, "adj_why": "", "ebit": None,
              "ebit_arith": "", "cap_ex": None, "gw": None, "int": None,
-             "cap_in": None, "mark": "", "sti_tag": "", "end": None}
+             "cap_in": None, "mark": "", "sti_tag": "", "end": None,
+             "proof": None, "G": None, "omega": None}
         rows.append(r)
         if head["ebit_refusal"]:
             r["why"] = head["ebit_refusal"]
@@ -7549,8 +7656,8 @@ def cr_capital_rows(years, meta: dict, facts: dict, gi: dict,
                         f"and {ds[0]}); refused rather than choose one")
             continue
         if fy not in fy2d:
-            r["why"] = (f"no annual balance date is discovered for "
-                        f"FY{fy}: the year has no annual report of its own")
+            r["why"] = ("no annual filing in the data has its latest "
+                        f"balance date in FY{fy}")
             continue
         end = fy2d[fy]
         r["end"] = end
@@ -7588,7 +7695,7 @@ def cr_capital_rows(years, meta: dict, facts: dict, gi: dict,
             r["why"] = s["why"]
             continue
         sti = s["val"]
-        r["mark"], r["sti_tag"] = s["mark"], s["tag"]
+        r["mark"], r["sti_tag"], r["proof"] = s["mark"], s["tag"], s["proof"]
         if gi["gw_never"]:
             gwv = 0.0
         else:
@@ -7625,8 +7732,7 @@ def cr_capital_rows(years, meta: dict, facts: dict, gi: dict,
         cap_ex = mf_capital(nwc, ppe)
         cap_in = cap_ex + gwv + inv
         r.update({"cap_ex": cap_ex, "gw": gwv, "int": inv,
-                  "cap_in": cap_in,
-                  "arith": cr_add_arith([cap_ex, gwv, inv])})
+                  "cap_in": cap_in})
         if cap_in <= 0:
             r["why"] = ("capital including goodwill is zero or negative, "
                         "so there is nothing to divide by")
@@ -7639,27 +7745,118 @@ def cr_capital_rows(years, meta: dict, facts: dict, gi: dict,
             r["adj_why"] = ("no share price for this year, so the "
                             "stock-comp cost is unpriced")
         else:
+            r["G"], r["omega"] = y.G, y.omega
             r["adj"] = (r["ebit"] + y.G - y.omega) / cap_in
     return rows, head
 
 
-def cr_div_arith(num: float, den: float, pct: bool = True) -> str:
-    """num / den = result, at the coarsest precision where the DISPLAYED
-    operands reproduce the DISPLAYED result (mf_arith's rule on a
-    division)."""
-    res_nd = 1
-    for nd in range(0, 7):
-        fn, fd = f"{num:,.{nd}f}", f"{den:,.{nd}f}"
-        dd = cr_num(fd)
-        if dd == 0:
+CR_MARK_SHORT = "short-term investments at zero, see under the table"
+
+
+def cr_addition(terms: list[float], total: float, nd: int) -> str:
+    """The capital addition with every figure at the table's decimals
+    (page 16's helper chose its decimals row by row, which put whole
+    dollars and tenths in one table and let a return stop reproducing
+    from its own printed total: CLMB FY2025, live run of 11 Dec 2026)."""
+    return (" + ".join(cr_fmt(t, nd) for t in terms)
+            + " = " + cr_fmt(total, nd))
+
+
+def cr_cap_fails(rows: list[dict], ronc: list[dict], nd: int,
+                 nd_m: int) -> list[str]:
+    """Cells of the return table and the new-capital table that do not
+    reproduce from the figures printed at nd decimals. The SBC-corrected
+    return takes its GAAP charge and true cost as the per-share table
+    prints them (nd_m decimals)."""
+    fails = []
+    for r in rows:
+        if r["cap_in"] is None:
             continue
-        want = num / den * (100 if pct else 1)
-        redo = cr_num(fn) / dd * (100 if pct else 1)
-        if f"{redo:,.{res_nd}f}" == f"{want:,.{res_nd}f}":
-            return f"{fn} / {fd} = {want:,.{res_nd}f}" + ("%" if pct else "")
-    want = num / den * (100 if pct else 1)
-    return (f"{num:,.6f} / {den:,.6f} = {want:,.{res_nd}f}"
-            + ("%" if pct else ""))
+        t = [cr_p(r[k], nd) for k in ("cap_ex", "gw", "int")]
+        tot, e = cr_p(r["cap_in"], nd), cr_p(r["ebit"], nd)
+        if cr_fmt(sum(t), nd) != cr_fmt(r["cap_in"], nd):
+            fails.append(f"FY{r['fy']} addition")
+        if r["roic"] is not None and (
+                tot <= 0 or cr_pct(e / tot) != cr_pct(r["roic"])):
+            fails.append(f"FY{r['fy']} return")
+        if r["adj"] is not None and (tot <= 0 or cr_pct(
+                (e + cr_p(r["G"], nd_m) - cr_p(r["omega"], nd_m)) / tot)
+                != cr_pct(r["adj"])):
+            fails.append(f"FY{r['fy']} SBC-corrected return")
+    by = {r["fy"]: r for r in rows}
+    for o in ronc:
+        if o["d_cap"] is None:
+            continue
+        a, z = by[o["from"]], by[o["to"]]
+        if (cr_fmt(cr_p(z["ebit"], nd) - cr_p(a["ebit"], nd), nd)
+                != cr_fmt(o["d_ebit"], nd)):
+            fails.append(f"{o['window']} change in operating profit")
+        if (cr_fmt(cr_p(z["cap_in"], nd) - cr_p(a["cap_in"], nd), nd)
+                != cr_fmt(o["d_cap"], nd)):
+            fails.append(f"{o['window']} change in capital")
+        if o["value"] is not None:
+            dc = cr_p(o["d_cap"], nd)
+            if dc == 0 or (cr_pct(cr_p(o["d_ebit"], nd) / dc)
+                           != cr_pct(o["value"])):
+                fails.append(f"{o['window']} return on new capital")
+    return fails
+
+
+def cr_mark_sentences(rows: list[dict]) -> list[str]:
+    """The zero-entry sentence, once per distinct filed zero, naming the
+    years it covers. Printed UNDER the table: a table cell cuts long
+    text on screen, and this sentence says the return is understated.
+    Only years whose capital reads are named."""
+    groups: dict[tuple, list[int]] = {}
+    for r in rows:
+        if r["mark"] and r["cap_in"] is not None:
+            groups.setdefault((r["mark"]["word"], r["mark"]["date"]),
+                              []).append(r["fy"])
+    return [
+        f"{cr_fy_span(fys)}: short-term investments entered at zero. No "
+        f"fact at {'these balance dates' if len(fys) > 1 else 'that balance date'}; "
+        f"{word} {date} at $0.00M. If the line exists under an element "
+        "this page does not read, the base is too large and the return "
+        "too low."
+        for (word, date), fys in sorted(groups.items(),
+                                        key=lambda kv: kv[1][0])]
+
+
+def cr_rung_note(rows: list[dict]) -> str:
+    """Printed under the return table ONLY in a run where the page-local
+    rung actually serves a year whose capital reads: the element, the
+    years, and the overlap date and agreed value that prove the join."""
+    served = [r for r in rows if r["sti_tag"] == CR_STI_RUNG_TAG
+              and r["cap_in"] is not None and r["proof"]]
+    if not served:
+        return ""
+    e0, v0, tag0 = served[-1]["proof"]
+    return (f"{cr_fy_span(r['fy'] for r in served)}: short-term "
+            f"investments are read from {CR_STI_RUNG_TAG}, an element "
+            "the reader does not carry. The join is proven at "
+            f"{e0}, where it and the reader's {tag0} both carry "
+            f"${v0:,.2f}M.")
+
+
+def cr_cap_notes(gi: dict, acq_ser: dict, window: list[int],
+                 rows: list[dict]) -> list[tuple[str, str]]:
+    """Page 16's three notes about a base that may be short of the
+    complete one, as (kind, sentence), printed under the return table.
+    Each prints only when at least one year's capital base reads: with
+    no base on the page there is nothing for them to qualify."""
+    if not any(r["cap_in"] is not None for r in rows):
+        return []
+    in_win = [acq_ser[fy] for fy in window if fy in acq_ser]
+    out = []
+    cc = cr_coincide(gi["gw_never"], gi["int_never"],
+                     sum(in_win) if in_win else None)
+    if cc:
+        out.append(("info", cc))
+    if gi["int_partial"]:
+        out.append(("warning", CR_PARTIAL_INT))
+    if gi["gate_note"]:
+        out.append(("warning", gi["gate_note"]))
+    return out
 
 
 def cr_ronc(rows: list[dict], fy2d: dict) -> list[dict]:
@@ -7700,7 +7897,7 @@ def cr_ronc(rows: list[dict], fy2d: dict) -> list[dict]:
     full = _chain(None)
     for label, n in (("3 years", 3), ("5 years", 5), ("Full run", None)):
         o = {"window": label, "from": None, "to": last["fy"], "d_ebit": None,
-             "d_cap": None, "value": None, "arith": "", "why": ""}
+             "d_cap": None, "value": None, "why": "", "nogrow": None}
         out.append(o)
         if last["cap_in"] is None or last["roic"] is None:
             o["why"] = (f"the latest year's capital is not read "
@@ -7732,18 +7929,33 @@ def cr_ronc(rows: list[dict], fy2d: dict) -> list[dict]:
         o["d_ebit"] = last["ebit"] - s["ebit"]
         o["d_cap"] = last["cap_in"] - s["cap_in"]
         if o["d_cap"] <= 0:
-            o["why"] = (f"capital did not grow between FY{s['fy']} and "
-                        f"FY{last['fy']} ({s['cap_in']:,.1f} to "
-                        f"{last['cap_in']:,.1f}), so there is no new "
-                        "capital to earn a return on")
+            # the two bases are printed at the table's decimals, which
+            # are not known yet: cr_ronc_finish writes the sentence
+            o["nogrow"] = (s["fy"], last["fy"], s["cap_in"], last["cap_in"])
+            o["why"] = "capital did not grow"
             continue
         o["value"] = o["d_ebit"] / o["d_cap"]
-        o["arith"] = cr_div_arith(o["d_ebit"], o["d_cap"])
         if n is None:
             same = next((f"{k} years" for k in (3, 5) if steps == k), "")
             if same:
                 o["note"] = f"same window as the {same} row"
     return out
+
+
+def cr_ronc_finish(ronc: list[dict], nd: int) -> None:
+    """Write each window's division and its no-growth sentence at the
+    return table's decimals."""
+    for o in ronc:
+        o["arith"] = ""
+        if o["value"] is not None:
+            o["arith"] = (f"{cr_fmt(o['d_ebit'], nd)} / "
+                          f"{cr_fmt(o['d_cap'], nd)} = "
+                          f"{cr_pct(o['value'])}%")
+        if o["nogrow"]:
+            a, z, ca, cz = o["nogrow"]
+            o["why"] = (f"capital did not grow between FY{a} and FY{z} "
+                        f"({cr_fmt(ca, nd)} to {cr_fmt(cz, nd)}), so "
+                        "there is no new capital to earn a return on")
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -7847,6 +8059,51 @@ def cr_reinvest(years, facts: dict, shares_by_fy: dict) -> dict:
     return out
 
 
+def cr_rein_nd(rein: dict) -> tuple[int, int, list[str]]:
+    """(cell decimals, total decimals, cells that still fail) for the
+    reinvestment table. Totals print at one decimal, widened until each
+    printed share reproduces from the printed totals; the columns then
+    widen until they add up to those totals as printed."""
+    def _tot(nd: int) -> list[str]:
+        out = []
+        if rein["buy_share"] is not None:
+            den = cr_p(rein["oe_total"], nd)
+            if den <= 0 or (f"{cr_p(rein['buy_total'], nd) / den:.1%}"
+                            != f"{rein['buy_share']:.1%}"):
+                out.append("buybacks share of owners' earnings")
+        if rein["returned"] is not None:
+            den = cr_p(rein["pool_oe"], nd)
+            if den <= 0 or (
+                    f"{(cr_p(rein['div_total'], nd) + cr_p(rein['pool_buy'], nd)) / den:.1%}"
+                    != f"{rein['returned']:.1%}"):
+                out.append("share returned")
+        return out
+    nd_t, f_t = cr_widen(1, _tot)
+    rows = [r for r in rein["rows"] if not r["excluded"]]
+    pool = [r for r in rows if r["fy"] in rein["pool"]]
+
+    def _col(nd: int) -> list[str]:
+        out = []
+
+        def add(rs, key, total, name):
+            if total is not None and (
+                    cr_fmt(sum(cr_p(r[key], nd) for r in rs), nd_t)
+                    != cr_fmt(total, nd_t)):
+                out.append(name)
+        if rein["buy_share"] is not None:
+            add(rows, "buy", rein["buy_total"], "buybacks total")
+            add(rows, "oe", rein["oe_total"], "owners' earnings total")
+        if rein["returned"] is not None:
+            add(pool, "div", rein["div_total"], "dividends total")
+            add(pool, "buy", rein["pool_buy"], "buybacks over the pool")
+            add(pool, "oe", rein["pool_oe"], "owners' earnings over the pool")
+        return out
+    base = cr_nd([v for r in rein["rows"]
+                  for v in (r["oe"], r["div"], r["buy"])])
+    nd, f_c = cr_widen(base, _col)
+    return nd, nd_t, f_t + f_c
+
+
 def cr_share_direction(years, shares_by_fy: dict) -> dict:
     """First to last counted year, on the engine's one basis, decided on
     the printed figures. Years in between that the engine excluded for
@@ -7889,6 +8146,11 @@ def cr_pointer(acq_ser: dict, window: list[int], gw_cells: dict,
             f"Acquisition spend tagged in these years: "
             f"{sum(in_win.values()):,.1f} ($M, signed as filed) over "
             f"{len(in_win)} of {len(window)} years.")
+    elif acq_ser:
+        parts.append("No acquisition payment is tagged in these years "
+                     "under the elements this page reads (last tagged "
+                     f"FY{max(acq_ser)}), which is not the same as none "
+                     "being made.")
     else:
         parts.append("No acquisition payment is tagged under the "
                      "elements this page reads, which is not the same "
@@ -8244,7 +8506,13 @@ def cr_tag_panel_rows(rec: dict, cap_rows: list[dict] | None = None,
 def cr_build(rec: dict, op_cash_pct: float) -> dict:
     """Everything the page renders for one name, built without touching
     Streamlit, so the suite can run it on filed shapes: a page body is
-    invisible to an import-time dry run, a function is not."""
+    invisible to an import-time dry run, a function is not.
+
+    Every derived cell is computed from unrounded figures. Each table
+    then takes ONE precision per unit (money, shares, per share): the
+    fewest decimals at which its derived cells reproduce from the cells
+    printed beside them, up to CR_ND_CAP. What still fails at the cap
+    is named in a caption; no figure is changed to fit."""
     years, notes, meta = rec["years"], rec["notes"], rec["meta"]
     facts, window = rec["facts"], rec["window"]
     fy2d, dups = rec["fy2d"], rec["dups"]
@@ -8252,42 +8520,70 @@ def cr_build(rec: dict, op_cash_pct: float) -> dict:
     rev = {fy: rev_all[fy] for fy in window if fy in rev_all}
     by = meta.get("shares_by_fy") or {}
     asf = meta.get("shares_asfiled_by_fy") or {}
+    fails: dict[str, list[str]] = {}
 
-    nd_rev = cr_nd(rev.values())
-    show_rev = lambda v: cr_fmt(v, nd_rev)
-    sup = cr_rev_superseded(facts, rev_all, window, show_rev)
+    # The superseded-year guard compares two revenue figures as the
+    # record table prints them, and the table's decimals depend on the
+    # pairs the guard leaves standing. One decimal decides the guard
+    # (rule 1a: figures that print the same at the table's precision do
+    # not fire); the table may then print more decimals, never fewer.
+    sup = cr_rev_superseded(facts, rev_all, window,
+                            lambda v: cr_fmt(v, cr_nd(rev.values())))
     cap_rows, head = cr_capital_rows(years, meta, facts, rec["gi"],
                                      op_cash_pct, fy2d, dups, sup)
     cal = head["cal"]
     op = {r["fy"]: r["ebit"] for r in cap_rows if r["ebit"] is not None}
-    nd_op = cr_nd(op.values())
-    show_op = lambda v: cr_fmt(v, nd_op)
 
-    rev_blocked = {fy: cr_superseded_reason(fy, h, show_rev)
+    # ── the record table: one money precision for both lines ──
+    def _record(nd: int):
+        show = lambda v: cr_fmt(v, nd)
+        blocked = {fy: cr_superseded_reason(fy, h, show)
                    for fy, h in sup.items()}
-    op_cells = cr_line("operating profit", window, op, cal, dups, {},
-                       show_op)
-    rev_cells = cr_line("revenue", window, rev, cal, dups, rev_blocked,
-                        show_rev)
+        oc = cr_line("operating profit", window, op, cal, dups, {}, show)
+        rc = cr_line("revenue", window, rev, cal, dups, blocked, show)
+        ro = cr_run_rate("operating profit", window, oc, op, {})
+        rr = cr_run_rate("revenue", window, rc, rev, blocked)
+        return show, blocked, oc, rc, ro, rr
 
+    def _record_fails(nd: int) -> list[str]:
+        _s, _b, oc, rc, ro, rr = _record(nd)
+        return (cr_line_fails("revenue", window, rc, rev, rr, nd)
+                + cr_line_fails("operating profit", window, oc, op, ro, nd))
+    nd_rec, fails["record"] = cr_widen(
+        cr_nd(list(rev.values()) + list(op.values())), _record_fails)
+    show_rec, rev_blocked, op_cells, rev_cells, rate_op, rate_rev = (
+        _record(nd_rec))
+    nd_rev = nd_op = nd_rec
+    show_rev = show_op = show_rec
+
+    # ── owners' earnings per share: its own precision ──
     ps_rows = cr_ps_rows(years, by)
     ps_levels = {r["fy"]: r["ps"] for r in ps_rows if r["ps"] is not None}
     ps_blocked = {r["fy"]: r["why"] for r in ps_rows if r["why"]}
+
+    def _ps(nd: int):
+        show = lambda v: cr_fmt(v, nd)
+        cells = cr_line("owners' earnings per share", window, ps_levels,
+                        cal, dups, ps_blocked, show)
+        return show, cells, cr_run_rate("owners' earnings per share",
+                                        window, cells, ps_levels,
+                                        ps_blocked)
     _probe = cr_line("owners' earnings per share", window, ps_levels, cal,
                      dups, ps_blocked, lambda v: f"{v:.9f}")
     _pairs = [(ps_levels[window[i - 1]], ps_levels[c["fy"]])
               for i, c in enumerate(_probe) if c["pair"]]
-    nd_ps = cr_ps_dp(_pairs)
-    show_ps = lambda v: cr_fmt(v, nd_ps)
-    ps_cells = cr_line("owners' earnings per share", window, ps_levels,
-                       cal, dups, ps_blocked, show_ps)
-    nd_m, nd_s = cr_ps_precision(ps_rows, nd_ps)
 
-    rates = {
-        "op": cr_run_rate("operating profit", window, op_cells, op, {}),
-        "rev": cr_run_rate("revenue", window, rev_cells, rev, rev_blocked),
-        "ps": cr_run_rate("owners' earnings per share", window, ps_cells,
-                          ps_levels, ps_blocked)}
+    def _ps_fails(nd: int) -> list[str]:
+        _s, cells, rate = _ps(nd)
+        return cr_line_fails("owners' earnings per share", window, cells,
+                             ps_levels, rate, nd, growth=False)
+    nd_ps, f_rate = cr_widen(cr_ps_dp(_pairs), _ps_fails)
+    show_ps, ps_cells, rate_ps = _ps(nd_ps)
+    nd_t, f_pool = cr_pooled_nd(ps_rows)
+    nd_m, nd_s, f_id = cr_ps_precision(ps_rows, nd_ps, nd_t)
+    fails["per share"] = f_rate + f_pool + f_id
+
+    rates = {"op": rate_op, "rev": rate_rev, "ps": rate_ps}
     sm = cr_summary(op_cells, rev_cells, ps_cells, ps_levels, nd_ps,
                     cap_rows)
     strip = cr_strip(sm)
@@ -8367,17 +8663,26 @@ def cr_build(rec: dict, op_cash_pct: float) -> dict:
             "Why a cell is blank": "; ".join(why),
         })
 
-    # ── return on capital ──
+    # ── return on capital: one precision for the table and its windows ──
+    ronc = cr_ronc(cap_rows, fy2d)
+    # Base of one decimal, like every money table on this page: a
+    # refused row still shows its operating profit as the record does.
+    nd_cap, fails["return"] = cr_widen(
+        1, lambda nd: cr_cap_fails(cap_rows, ronc, nd, nd_m))
+    cr_ronc_finish(ronc, nd_cap)
     t_cap = []
     for r in cap_rows:
-        note = r["why"] or r["mark"] or r["adj_why"]
+        note = (r["why"] or (CR_MARK_SHORT if r["mark"] else "")
+                or r["adj_why"])
         row = {"FY": r["fy"],
-               "Operating profit $M": cr_fmt(r["ebit"], nd_op)}
+               "Operating profit $M": cr_fmt(r["ebit"], nd_cap)}
         if head["rung"] == "D4":
             row["Operating profit, derived"] = r["ebit_arith"] or "—"
         row.update({
-            "Tangible capital $M": cr_fmt(r["cap_ex"]),
-            "Capital, deals counted (the addition)": r["arith"] or "—",
+            "Tangible capital $M": cr_fmt(r["cap_ex"], nd_cap),
+            "Capital, deals counted (the addition)": (
+                cr_addition([r["cap_ex"], r["gw"], r["int"]], r["cap_in"],
+                            nd_cap) if r["cap_in"] is not None else "—"),
             "Return %": ((f"{r['roic'] * 100:,.1f}"
                           + (" *" if r["mark"] else ""))
                          if r["roic"] is not None else "n/a"),
@@ -8386,21 +8691,19 @@ def cr_build(rec: dict, op_cash_pct: float) -> dict:
             "n/a because, or note": note,
         })
         t_cap.append(row)
-    ronc = cr_ronc(cap_rows, fy2d)
     t_ronc = [{
         "Window": o["window"],
         "From": f"FY{o['from']}" if o["from"] else "—",
         "To": f"FY{o['to']}",
-        "Change in operating profit $M": cr_fmt(o["d_ebit"]),
-        "Change in capital $M": cr_fmt(o["d_cap"]),
+        "Change in operating profit $M": cr_fmt(o["d_ebit"], nd_cap),
+        "Change in capital $M": cr_fmt(o["d_cap"], nd_cap),
         "The division": o["arith"] or "—",
         "n/a because, or note": o["why"] or o.get("note", ""),
     } for o in ronc]
 
     # ── reinvestment ──
     rein = cr_reinvest(years, facts, by)
-    nd_r = cr_nd([v for r in rein["rows"] for v in (r["oe"], r["div"],
-                                                    r["buy"])])
+    nd_r, nd_rt, fails["reinvestment"] = cr_rein_nd(rein)
     t_rein = [{
         "FY": r["fy"],
         "Owners' earnings $M": cr_fmt(r["oe"], nd_r),
@@ -8409,22 +8712,23 @@ def cr_build(rec: dict, op_cash_pct: float) -> dict:
         "Shares M": cr_fmt(r["sh"], nd_s),
         "Engine mark": r["excluded"] or "",
     } for r in rein["rows"]]
+    tot = lambda v: cr_fmt(v, nd_rt)
     rein_lines = []
     if rein["buy_share"] is not None:
         rein_lines.append(
             f"Buybacks over the {rein['n_kept']} measured years "
-            f"({rein['kept_span']}): {rein['buy_total']:,.1f}, "
+            f"({rein['kept_span']}): {tot(rein['buy_total'])}, "
             f"{rein['buy_share']:.1%} of pooled owners' earnings of "
-            f"{rein['oe_total']:,.1f} ($M).")
+            f"{tot(rein['oe_total'])} ($M).")
     else:
         rein_lines.append("No buyback share: " + rein["buy_why"] + ".")
     if rein["sentence"]:
         rein_lines.append(rein["sentence"])
     if rein["returned"] is not None:
         s = (f"Over {cr_fy_span(rein['pool'])}: dividends "
-             f"{rein['div_total']:,.1f} and buybacks "
-             f"{rein['pool_buy']:,.1f} against owners' earnings of "
-             f"{rein['pool_oe']:,.1f} ($M). Returned "
+             f"{tot(rein['div_total'])} and buybacks "
+             f"{tot(rein['pool_buy'])} against owners' earnings of "
+             f"{tot(rein['pool_oe'])} ($M). Returned "
              f"{rein['returned']:.1%} of them")
         s += (f"; retained {rein['retained']:.1%}."
               if rein["retained"] >= 0 else
@@ -8485,10 +8789,16 @@ def cr_build(rec: dict, op_cash_pct: float) -> dict:
         "rev_notes": rev_notes, "rates": rates,
         "op_cells": op_cells, "rev_cells": rev_cells, "ps_cells": ps_cells,
         "ps_rows": ps_rows, "nd_ps": nd_ps, "nd_m": nd_m, "nd_s": nd_s,
+        "nd_rec": nd_rec, "nd_cap": nd_cap, "nd_r": nd_r, "nd_t": nd_t,
+        "nd_rt": nd_rt, "fails": fails,
+        "captions": {k: cr_cap_caption(v) for k, v in fails.items()},
         "share_label": label, "avg_note": cr_avg_note(notes, is_avg),
         "basis": cr_basis_sentence(window, by, asf),
-        "pooled": cr_pooled_line(years),
-        "marks": [r["mark"] for r in cap_rows if r["mark"]],
+        "pooled": cr_pooled_line(years, nd_t),
+        "marks": cr_mark_sentences(cap_rows),
+        "cap_notes": cr_cap_notes(rec["gi"], rec["acq"]["ser"], window,
+                                  cap_rows),
+        "rung_note": cr_rung_note(cap_rows),
         "any_cap_refused": any(r["roic"] is None for r in cap_rows),
         "rein": rein, "rein_lines": rein_lines, "pointer": pointer,
         "panel": cr_tag_panel_rows(rec, cap_rows, head, rein, sup),
@@ -8500,7 +8810,9 @@ def cr_output_strings(b: dict) -> list[str]:
     """Every assembled sentence and table cell of one build, for the
     banned-word scan."""
     out = list(b["sentences"]) + b["rev_notes"] + b["rein_lines"] + [
-        b["share_label"], b["basis"], b["pooled"], b["pointer"]] + b["marks"]
+        b["share_label"], b["basis"], b["pooled"], b["pointer"],
+        b["rung_note"]] + b["marks"] + [t for _, t in b["cap_notes"]] + list(
+        b["captions"].values())
     for m in b["strip"]:
         out += [m["label"], m["value"], m["delta"] or "", m["caption"]]
     for key in ("t_record", "t_rates", "t_ps", "t_cap", "t_ronc", "t_rein"):
@@ -8906,9 +9218,10 @@ def _cr_fx_rec(nm: str, **over) -> dict:
     def end(k):
         return k if isinstance(k, str) else f"{k}-{fye}"
 
+    ebit = kw.get("ebit", fx["EBIT"])
     for fy in ys:
-        if fy in fx["EBIT"]:
-            _cr_fx_flow(facts, MF_TAGS["OI"][0][0], end(fy), fx["EBIT"][fy])
+        if fy in ebit:
+            _cr_fx_flow(facts, MF_TAGS["OI"][0][0], end(fy), ebit[fy])
         _cr_fx_inst(facts, "Assets", end(fy), 1000.0)
     cap = kw.get("cap", fx.get("CAP", {}))
     sti, std = kw.get("sti", {}), kw.get("std", {})
@@ -8954,6 +9267,27 @@ def _cr_fx_rec(nm: str, **over) -> dict:
             "notes": list(fx.get("NOTES", [])), "meta": meta,
             "facts": facts, "window": ys, "fy2d": fy2d, "dups": dups,
             "gi": cr_gw_int_read(facts), "acq": cr_acq_read(facts)}
+
+
+# A CLMB-SIZED fixture: figures small enough that one decimal does not
+# carry a growth rate. Operating profit, capital and dividends are
+# RECONSTRUCTED so that every cell the live page printed on 11 Dec 2026
+# comes out again (levels 8.6 ... 29.2; growth -9.3, -46.8, 103.8,
+# -37.4, 127.2, 43.7, -4.8, 69.8, 4.3; returns 26.2, 33.2, 30.5; the
+# dividends sentence at 30.5 where the one-decimal column adds to 30.6).
+# They are not filed figures. Net income, stock comp and true cost are
+# tool 1's pasted three-decimal cells.
+_CR_FX_SMALL = {
+    "ebit": {2016: 8.62, 2017: 7.82, 2018: 4.16, 2019: 8.48, 2020: 5.31,
+             2021: 12.065, 2022: 17.34, 2023: 16.51, 2024: 28.03,
+             2025: 29.24},
+    "cap": {2023: (8.8, 27.2, 27.0), 2024: (12.9, 34.9, 36.54),
+            2025: (26.8, 36.8, 32.3)},
+    "div": {2016: (0, 3.16), 2017: (0, 3.07), 2018: (0, 3.06),
+            2019: (0, 3.06), 2020: (0, 3.04), 2021: (0, 3.02),
+            2022: (0, 3.01), 2023: (0, 3.02), 2024: (0, 3.03),
+            2025: (0, 3.06)},
+}
 
 
 def _cr_src_segments(src: str) -> dict[str, str]:
@@ -9012,7 +9346,7 @@ CR_BANNED = (" buy ", " sell ", " cheap", "expensive", "undervalued",
              " distressed ", " safe", "sustainab", "aristocrat",
              "steady", "consistent", "quality", "excellent", "durable")
 
-CR_FIXED_MD5 = "93678e59d2cacbb135d784bd35fa4f98"
+CR_FIXED_MD5 = "44f0dd15ad986d5674ed4bda34fe9995"
 
 
 def _cr_banned_hit(s: str) -> str:
@@ -9029,7 +9363,7 @@ def _cr_banned_hit(s: str) -> str:
 
 
 def cr_self_test() -> list[tuple[str, bool, str]]:
-    """Sixty-two checks. Each runs inside its own guard, so a crash in one
+    """Sixty-four checks. Each runs inside its own guard, so a crash in one
     is that check's failure and never the suite's silence."""
     import hashlib as _hl
     import re as _re
@@ -9065,6 +9399,144 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
         return [r[key] for r in rows]
 
     names5 = ("MSFT", "CLMB", "CTSH", "LRN", "BRBR")
+
+    def small() -> dict:
+        if "small" not in _builds:
+            _builds["small"] = cr_build(_cr_fx_rec("CLMB", **_CR_FX_SMALL),
+                                        MF_OP_CASH_PCT_DEFAULT)
+        return _builds["small"]
+
+    # An INDEPENDENT reader of the printed page: every derived cell is
+    # recomputed from the cells printed beside it, as a person with a
+    # calculator would, and compared with what the page printed.
+    def n_(cell) -> float:
+        return cr_num(str(cell).replace(" *", "").replace("%", ""))
+
+    def repro_record(m) -> list[str]:
+        bad, t = [], m["t_record"]
+        for lv, g in (("Revenue $M", "Revenue growth %"),
+                      ("Operating profit $M", "Operating profit growth %")):
+            for i in range(1, len(t)):
+                if t[i][g] != "—" and cr_pct(
+                        n_(t[i][lv]) / n_(t[i - 1][lv]) - 1) != t[i][g]:
+                    bad.append(f"{g} FY{t[i]['FY']}")
+        lvl = {"Revenue": "Revenue $M",
+               "Operating profit": "Operating profit $M",
+               "Owners' earnings per share": "Owners' earnings per share"}
+        for r in m["t_rates"]:
+            if r["Compound rate %"] == "—":
+                continue
+            a, z = (int(x[2:]) for x in r["Run"].split(" to "))
+            end = n_(next(x[lvl[r["Line"]]] for x in t if x["FY"] == z))
+            if cr_pct((end / n_(r["Starting level"])) ** (1 / (z - a))
+                      - 1) != r["Compound rate %"]:
+                bad.append(f"{r['Line']} rate")
+        return bad
+
+    def repro_ps(m) -> list[str]:
+        bad = []
+        rows = [r for r in m["t_ps"] if r["Owners' earnings $M"] != "—"]
+        for r in rows:
+            nn, g, o, oe = (n_(r[k]) for k in (
+                "Net income $M", "GAAP stock comp $M",
+                "True stock-comp cost $M", "Owners' earnings $M"))
+            if cr_fmt(nn + g - o, m["nd_m"]) != r["Owners' earnings $M"]:
+                bad.append(f"FY{r['FY']} N + G - cost")
+            if cr_fmt(oe / n_(r["Shares M"]), m["nd_ps"]) != r["Per share"]:
+                bad.append(f"FY{r['FY']} division")
+        mm = _re.search(r"ΔE ([\d.,]+)% \(owners' earnings ([\d.,-]+) "
+                        r"over net income ([\d.,-]+),", m["pooled"])
+        if mm:
+            de, s_oe, s_n = mm.groups()
+            if cr_fmt(sum(n_(r["Owners' earnings $M"]) for r in rows),
+                      m["nd_t"]) != s_oe:
+                bad.append("owners' earnings column total")
+            if cr_fmt(sum(n_(r["Net income $M"]) for r in rows),
+                      m["nd_t"]) != s_n:
+                bad.append("net income column total")
+            if f"{n_(s_oe) / n_(s_n) * 100:.1f}" != de:
+                bad.append("pooled dE")
+        return bad
+
+    def repro_cap(m) -> list[str]:
+        bad, key = [], "Capital, deals counted (the addition)"
+        ps = {r["FY"]: r for r in m["t_ps"]}
+        tot = {}
+        for r in m["t_cap"]:
+            if r[key] == "—":
+                continue
+            terms, total = r[key].split(" = ")
+            tot[r["FY"]] = (n_(r["Operating profit $M"]), n_(total))
+            if cr_fmt(sum(n_(x) for x in terms.split(" + ")),
+                      m["nd_cap"]) != total:
+                bad.append(f"FY{r['FY']} addition")
+            if terms.split(" + ")[0] != r["Tangible capital $M"]:
+                bad.append(f"FY{r['FY']} tangible capital cell")
+            e, c = tot[r["FY"]]
+            if r["Return %"] != "n/a" and (
+                    f"{e / c * 100:,.1f}" != r["Return %"].replace(" *", "")):
+                bad.append(f"FY{r['FY']} return")
+            if r["Return, SBC-corrected %"] != "n/a":
+                g = n_(ps[r["FY"]]["GAAP stock comp $M"])
+                o = n_(ps[r["FY"]]["True stock-comp cost $M"])
+                if f"{(e + g - o) / c * 100:,.1f}" != r[
+                        "Return, SBC-corrected %"]:
+                    bad.append(f"FY{r['FY']} SBC-corrected return")
+        for r in m["t_ronc"]:
+            if r["Change in capital $M"] == "—":
+                continue
+            a, z = int(r["From"][2:]), int(r["To"][2:])
+            if cr_fmt(tot[z][0] - tot[a][0], m["nd_cap"]) != r[
+                    "Change in operating profit $M"]:
+                bad.append(f"{r['Window']} change in operating profit")
+            if cr_fmt(tot[z][1] - tot[a][1], m["nd_cap"]) != r[
+                    "Change in capital $M"]:
+                bad.append(f"{r['Window']} change in capital")
+            if r["The division"] != "—":
+                lhs, pct = r["The division"].split(" = ")
+                x, y = (n_(v) for v in lhs.split(" / "))
+                if (lhs != f"{r['Change in operating profit $M']} / "
+                           f"{r['Change in capital $M']}"
+                        or cr_pct(x / y) + "%" != pct):
+                    bad.append(f"{r['Window']} division")
+        return bad
+
+    def repro_rein(m) -> list[str]:
+        bad = []
+        rows = [r for r in m["t_rein"] if r["Engine mark"] == ""]
+        one = lambda v: cr_fmt(v, m["nd_rt"])
+        mm = _re.search(r"\): ([\d.,-]+), ([\d.,-]+)% of pooled owners' "
+                        r"earnings of ([\d.,-]+) \(", m["rein_lines"][0])
+        if mm:
+            buy, share, oe = mm.groups()
+            if one(sum(n_(r["Buybacks $M"]) for r in rows)) != buy:
+                bad.append("buybacks column total")
+            if one(sum(n_(r["Owners' earnings $M"]) for r in rows)) != oe:
+                bad.append("owners' earnings column total")
+            if f"{n_(buy) / n_(oe) * 100:.1f}" != share:
+                bad.append("buybacks share")
+        line = next((s for s in m["rein_lines"] if ": dividends " in s), "")
+        mm = _re.search(r"dividends ([\d.,-]+) and buybacks ([\d.,-]+) "
+                        r"against owners' earnings of ([\d.,-]+) \(\$M\)\. "
+                        r"Returned ([\d.,-]+)%", line)
+        if mm:
+            dv, buy, oe, ret = mm.groups()
+            pool = [r for r in rows if r["FY"] in m["rein"]["pool"]]
+            if one(sum(n_(r["Dividends $M"]) for r in pool)) != dv:
+                bad.append("dividends column total")
+            if one(sum(n_(r["Buybacks $M"]) for r in pool)) != buy:
+                bad.append("pool buybacks total")
+            if f"{(n_(dv) + n_(buy)) / n_(oe) * 100:.1f}" != ret:
+                bad.append("share returned")
+        return bad
+
+    def clean(fn, names=names5 + ("small",)):
+        for nm in names:
+            m = small() if nm == "small" else b(nm)
+            bad = fn(m)
+            if bad:
+                return False, f"{nm}: {bad[:3]}"
+        return True, ""
 
     # ── provenance ───────────────────────────────────────────────────
     def c1():
@@ -9107,7 +9579,7 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
         return not bad, "differs from its origin: " + ", ".join(bad)
     t("CR 6: the dividend ladder is page 14's bytes and the capital "
       "readers are page 16's, each under a prefix rename", c6,
-      "four dividend objects; sixteen page-16 objects")
+      "four dividend objects; fifteen page-16 objects")
 
     def c7():
         s = inspect.getsource(cr_record)
@@ -9312,37 +9784,32 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
                                                            start):
                 return False, f"{nm} {k}: {cr_pct(r['rate'])} {r['run']}"
         lat = {nm: b(nm)["strip"][0]["delta"] for nm in names5}
+        sm_ = small()["rates"]
         return (lat == {"MSFT": "+20.8% latest", "CLMB": "+4.3% latest",
                         "CTSH": "+17.2% latest", "LRN": "+25.2% latest",
-                        "BRBR": "-22.3% latest"}, str(lat))
+                        "BRBR": "-22.3% latest"}
+                and cr_pct(sm_["op"]["rate"]) == "14.5"
+                and sm_["ps"]["rate"] is not None
+                and not [x for x in repro_record(small()) if "rate" in x],
+                f"{lat} {repro_record(small())}")
     t("CR 20: the registered rates, runs, starting levels and latest "
       "years come out of the census", c20,
       "MSFT 20.5% from 29,025.0 beside +20.8%; BRBR 11.1% beside -22.3%")
 
     # ── owners' earnings per share ───────────────────────────────────
     def c21():
-        for nm in names5:
-            m = b(nm)
-            for r in m["t_ps"]:
-                if r["Owners' earnings $M"] == "—":
-                    continue
-                n_, g_, o_, oe = (cr_num(r[k]) for k in (
-                    "Net income $M", "GAAP stock comp $M",
-                    "True stock-comp cost $M", "Owners' earnings $M"))
-                if f"{n_ + g_ - o_:,.{m['nd_m']}f}" != r[
-                        "Owners' earnings $M"]:
-                    return False, f"{nm} FY{r['FY']}: N + G - cost"
-                if (f"{oe / cr_num(r['Shares M']):,.{m['nd_ps']}f}"
-                        != r["Per share"]):
-                    return False, f"{nm} FY{r['FY']}: the division"
+        okk, got = clean(repro_ps)
+        if not okk:
+            return False, got
         m = b("MSFT")["t_ps"][-1]
-        return (m["True stock-comp cost $M"] == "22,667.8"
-                and m["Owners' earnings $M"] == "123,486.2"
-                and m["ΔE"] == "92.3%")
+        return (cr_fmt(n_(m["True stock-comp cost $M"]), 1) == "22,667.8"
+                and cr_fmt(n_(m["Owners' earnings $M"]), 1) == "123,486.2"
+                and m["ΔE"] == "92.3%" and small()["nd_ps"] > 2)
     t("CR 21: net income plus the GAAP charge minus the true cost "
       "reproduces owners' earnings, and owners' earnings over the "
       "shares reproduces the per-share figure, from the printed cells",
-      c21, "five names; arithmetic a reader checks by hand must check")
+      c21, "five names and a CLMB-sized one; the columns add up to "
+      "the pooled totals; arithmetic a reader checks by hand must check")
 
     def c22():
         for nm in names5:
@@ -9415,7 +9882,9 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
                 and b("MSFT")["avg_note"] == ""
                 and cr_avg_note(notes, False) == ""
                 and "True stock-comp cost $M" in keys
-                and "GAAP stock comp $M" in keys)
+                and "GAAP stock comp $M" in keys
+                and "st.caption(CR_SBC_CAPTION)" in _ui
+                and "reads as zero" in CR_SBC_CAPTION)
     t("CR 27: the engine's averaging note is hoisted word for word, on "
       "the diluted-average route only, above a table that prints the "
       "true cost and the GAAP charge; its why-it-switched note is "
@@ -9508,16 +9977,37 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
         rows = b("MSFT")["cap_rows"]
         ident = all(abs(r["cap_in"] - (r["cap_ex"] + r["gw"] + r["int"]))
                     < 1e-9 for r in rows if r["cap_in"] is not None)
+        okk, got = clean(repro_cap, ("MSFT", "CTSH", "LRN", "CLMB",
+                                     "small"))
+        if not okk:
+            return False, got
+        sm_ = small()
+        one_row = {"fy": 2025, "cap_ex": 26.8, "gw": 36.8, "int": 32.3,
+                   "cap_in": 95.9, "ebit": 29.24, "roic": 29.24 / 95.9,
+                   "adj": None, "G": None, "omega": None}
         return (ident
-                and m[key] == "313,076 + 119,651 + 18,609 = 451,336"
+                and m[key] == ("313,076.0 + 119,651.0 + 18,609.0 = "
+                               "451,336.0")
                 and m["Return %"] == "34.4"
                 and m["Tangible capital $M"] == "313,076.0"
+                and b("MSFT")["nd_cap"] == 1
                 and c["Return %"] == "27.9"
                 and col(b("MSFT")["t_cap"], "Return %")[1:4]
-                == ["47.9", "49.8", "56.0"])
+                == ["47.9", "49.8", "56.0"]
+                and sm_["nd_cap"] >= 1
+                and col(sm_["t_cap"], "Return %")[-3:]
+                == ["26.2 *", "33.2 *", "30.5 *"]
+                and cr_addition([8.8, 27.2, 27.0], 63.0, 1)
+                == "8.8 + 27.2 + 27.0 = 63.0"
+                # CLMB FY2025's shape alone: only the return fails at
+                # one decimal (29.2 over 95.9 is 30.4, the page says 30.5)
+                and cr_cap_fails([one_row], [], 1, 3) == ["FY2025 return"]
+                and cr_cap_fails([one_row], [], 2, 3) == [])
     t("CR 32: capital is tangible capital plus goodwill plus acquired "
-      "intangibles, the addition is printed, and the pasted cells "
-      "come out", c32, "MSFT FY2026 155,237 over 451,336 is 34.4%")
+      "intangibles, the addition is printed at one precision for the "
+      "whole table, and every return reproduces from its printed "
+      "total", c32, "MSFT FY2026 155,237 over 451,336 is 34.4%; a "
+      "CLMB-sized table widens until 30.5% reproduces")
 
     def c33():
         def shift(tag, good, bad):
@@ -9547,6 +10037,19 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
                     row["end"] = "2021-09-30"
         r = cr_build(_cr_fx_rec("MSFT", mut=mut),
                      MF_OP_CASH_PCT_DEFAULT)["cap_rows"][4]
+
+        def comparative(f):
+            # FY2019's balance date survives only as a comparative
+            # inside the FY2020 filing: no filing of its own.
+            for tag in f["facts"]["us-gaap"].values():
+                for row in tag["units"]["USD"]:
+                    if row["end"] == "2019-06-30" and "start" not in row:
+                        row["accn"] = "FX-2020-06-30"
+        q = cr_build(_cr_fx_rec("MSFT", mut=comparative),
+                     MF_OP_CASH_PCT_DEFAULT)["cap_rows"][2]
+        if q["why"] != ("no annual filing in the data has its latest "
+                        "balance date in FY2019"):
+            return False, q["why"]
         return (r["roic"] is None
                 and "the operating-profit period ends 2021-06-30" in r["why"]
                 and "balance date is 2021-09-30" in r["why"]
@@ -9576,20 +10079,35 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
     def c36():
         m = b("CLMB")
         rows = {r["fy"]: r for r in m["cap_rows"]}
-        mk = rows[2023]["mark"]
         lr = {r["fy"]: r for r in b("LRN")["cap_rows"]}
+        one = cr_mark_sentences([dict(rows[2025])])
+        two = cr_mark_sentences(
+            [dict(rows[2023]), dict(rows[2024], mark={
+                "word": "first filed", "date": "2030-12-31"})])
         return (all(rows[fy]["roic"] is not None
                     for fy in (2023, 2024, 2025))
-                and "short-term investments entered at zero" in mk
-                and "last filed 2013-12-31 at $0.00M" in mk
-                and "the base is too large and the return too low" in mk
+                and m["marks"] == [
+                    "FY2023 to FY2025: short-term investments entered at "
+                    "zero. No fact at these balance dates; last filed "
+                    "2013-12-31 at $0.00M. If the line exists under an "
+                    "element this page does not read, the base is too "
+                    "large and the return too low."]
+                and one[0].startswith("FY2025: ")
+                and "No fact at that balance date;" in one[0]
+                and len(two) == 2 and "first filed 2030-12-31" in two[1]
+                and cr_mark_sentences(b("BRBR")["cap_rows"]) == []
+                and [r["n/a because, or note"] for r in m["t_cap"][-3:]]
+                == [CR_MARK_SHORT] * 3
+                and "_s in _b[" + '"marks"]' in _ui
                 and m["t_cap"][-1]["Return %"].endswith(" *")
                 and all(lr[fy]["roic"] is None
                         and "first filed 2023-06-30 at $111.92M"
                         in lr[fy]["why"] for fy in (2020, 2021, 2022)))
     t("CR 36: dark short-term investments enter at zero only when the "
-      "nearest filed value is exactly zero, and the cell says which "
-      "line, the date of the filed zero and the direction", c36,
+      "nearest filed value is exactly zero; the full sentence prints "
+      "once under the table for the years it covers, with the line, "
+      "the date of the filed zero and the direction, and the row "
+      "carries a short mark", c36,
       "CLMB FY2023 to FY2025 read; LRN's $111.92M refuses")
 
     def c37():
@@ -9611,6 +10129,33 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
         no = cr_sti_at(fx(None), 2023, "2023-07-31")
         bad = cr_sti_at(fx(490.0), 2023, "2023-07-31")
         keep = cr_sti_at(fx(490.0), 2022, "2022-07-31")
+        def serve(f):
+            # MSFT with FY2026's short-term investments moved to the rung
+            u = f["facts"]["us-gaap"]
+            rows_ = u[span]["units"]["USD"]
+            v25 = next(r["val"] for r in rows_ if r["end"] == "2025-06-30")
+            v26 = next(r["val"] for r in rows_ if r["end"] == "2026-06-30")
+            rows_[:] = [r for r in rows_ if r["end"] != "2026-06-30"]
+            _cr_fx_inst(f, CR_STI_RUNG_TAG, "2025-06-30", v25 / 1e6)
+            _cr_fx_inst(f, CR_STI_RUNG_TAG, "2026-06-30", v26 / 1e6)
+
+        def proven_only(f):
+            u = f["facts"]["us-gaap"]
+            v25 = next(r["val"] for r in u[span]["units"]["USD"]
+                       if r["end"] == "2025-06-30")
+            _cr_fx_inst(f, CR_STI_RUNG_TAG, "2025-06-30", v25 / 1e6)
+        sv = cr_build(_cr_fx_rec("MSFT", mut=serve), MF_OP_CASH_PCT_DEFAULT)
+        po = cr_build(_cr_fx_rec("MSFT", mut=proven_only),
+                      MF_OP_CASH_PCT_DEFAULT)
+        note = ("FY2026: short-term investments are read from "
+                + CR_STI_RUNG_TAG + ", an element the reader does not "
+                "carry. The join is proven at 2025-06-30, where it and "
+                "the reader's " + span + " both carry $121,822.00M.")
+        if (sv["rung_note"] != note or po["rung_note"] != ""
+                or b("MSFT")["rung_note"] != ""
+                or sv["t_cap"][-1]["Return %"] != "34.4"
+                or '_b["rung_note"]' not in _ui):
+            return False, sv["rung_note"] or "rung note"
         return (ok_["val"] == 814.0 and ok_["tag"] == CR_STI_RUNG_TAG
                 and own["tag"] == span and own["val"] == 485.0
                 and no["val"] is None and "not proven" in no["why"]
@@ -9620,7 +10165,8 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
       "dates the reader's elements leave dark, and only when an "
       "overlapping date proves the join", c37,
       "INTU: $485.00M under both on 2022-07-31; no overlap, or a "
-      "disagreeing one, refuses; a served value is never replaced")
+      "disagreeing one, refuses; a served value is never replaced; "
+      "the proof prints under the table only when the rung serves")
 
     def c38():
         def strip_gw(f):
@@ -9660,12 +10206,15 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
       "cost is not a measurement", c39, "MSFT FY2026: 32.1% beside 34.4%")
 
     def c40():
-        want = {"MSFT": ["66,714 / 278,443 = 24.0%",
-                         "85,321 / 334,110 = 25.5%",
-                         "120,179 / 378,140 = 31.8%"],
-                "CTSH": ["421 / 2,363 = 17.8%",
-                         "1,275 / 3,870 = 32.9%",
-                         "588 / 4,411 = 13.3%"]}
+        want = {"MSFT": ["66,714.0 / 278,443.0 = 24.0%",
+                         "85,321.0 / 334,110.0 = 25.5%",
+                         "120,179.0 / 378,140.0 = 31.8%"],
+                "CTSH": ["421.0 / 2,362.6 = 17.8%",
+                         "1,275.0 / 3,870.2 = 32.9%",
+                         "588.0 / 4,410.7 = 13.3%"]}
+        okk, got = clean(repro_cap, ("MSFT", "CTSH", "LRN", "small"))
+        if not okk:
+            return False, got
         for nm, w in want.items():
             got = [o["arith"] for o in b(nm)["ronc"]]
             if got != w:
@@ -9811,6 +10360,14 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
         ret = (sum(v for _, v in div.values())
                + sum(t1[y][2] for y in div)) / oe
         ms, cl, br = b("MSFT"), b("CLMB"), b("BRBR")
+        okk, got = clean(repro_rein)
+        if not okk:
+            return False, got
+        sm_ = small()
+        if not (sm_["nd_r"] > 1 and any(
+                ": dividends 30.5 and buybacks 19.7 against" in x
+                for x in sm_["rein_lines"])):
+            return False, f"small: {sm_['nd_r']} {sm_['rein_lines'][:2]}"
         return (r["pool"] == [2022, 2023, 2024, 2025, 2026]
                 and abs(r["returned"] - ret) < 1e-12
                 and abs(r["returned"] + r["retained"] - 1.0) < 1e-12
@@ -9985,15 +10542,22 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
       "five of this page's own")
 
     t("CR 54: the fixed sentences are pinned",
-      lambda: (len(CR_FIXED_SENTENCES) == 21
+      lambda: (len(CR_FIXED_SENTENCES) == 25
                and _hl.md5("\n".join(CR_FIXED_SENTENCES).encode()
                            ).hexdigest() == CR_FIXED_MD5),
-      "twenty-one sentences, never assembled")
+      "twenty-five sentences, never assembled")
 
     def c55():
         ms, ct, br, lr = (b(n)["pointer"] for n in
                           ("MSFT", "CTSH", "BRBR", "LRN"))
         row = {"cap_in": None, "roic": None}
+        old = cr_pointer({2011: 5.0}, [2024, 2025], {2025: 10.0}, row)
+        if not ("No acquisition payment is tagged in these years under "
+                "the elements this page reads (last tagged FY2011), "
+                "which is not the same as none being made." in old
+                and "in these years" not in ms
+                and "in these years" not in br):
+            return False, old
         return (cr_pointer({}, [2024, 2025], {}, row) == ""
                 and cr_pointer({2024: 0.0}, [2024, 2025], {2025: 0.0},
                                row) == ""
@@ -10042,7 +10606,9 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
                     "a. " + CR_FOREIGN_KEY + "."))
                 and cr_foreign_route_suffix("Only 3 year(s)") == ""
                 and all(_route_ok(s) for s in (CR_HB_LATEST,
-                                               CR_CONTRAST)))
+                                               CR_CONTRAST))
+                and _ui.count("st.caption(CR_READER_REFUSAL)") == 2
+                and _route_ok(CR_READER_REFUSAL))
     t("CR 57: a financial routes to the Financials Checker with the "
       "reader's reason, a foreign filer to the Non-US Checker, each by "
       "its exact menu name", c57,
@@ -10054,6 +10620,8 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
         bare = _re.findall(r"st\.(?:markdown|caption|info)\((_\w+)", _ui)
         why = [r["why"] for nm in names5 for r in b(nm)["cap_rows"]
                if "$" in r["why"]]
+        if "st.caption(CR_NOTES_LEAD)" not in _ui:
+            return False, "the notes carry no lead-in"
         return ("_CR_DISCOVERY" in blk and "st.dataframe(" in blk
                 and not bare and len(why) > 0
                 and cr_md("$5 and $6") == "\\$5 and \\$6"
@@ -10135,6 +10703,79 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
     t("CR 62: a year whose balance lines all read at the date but "
       "whose revenue is superseded refuses capital, with its sentence",
       c62, "MSFT FY2020 with a later-filed figure under another element")
+
+    # ── added after the nine live runs (deploy 2, 11 Dec 2026) ───────
+    def c63():
+        def notes(nm, mut):
+            return cr_build(_cr_fx_rec(nm, mut=mut),
+                            MF_OP_CASH_PCT_DEFAULT)["cap_notes"]
+
+        def partial(f):
+            u = f["facts"]["us-gaap"]
+            u[CR_INT_FALLBACK] = u.pop(CR_INT_PRIMARY)
+
+        def no_gw(f):
+            f["facts"]["us-gaap"].pop(CR_GW_TAG)
+            f["facts"]["us-gaap"].pop(CR_INT_PRIMARY)
+
+        def gate(f):
+            no_gw(f)
+            _cr_fx_inst(f, CR_INT_FALLBACK, "2025-12-31", 32800.0)
+
+        def no_gw_no_spend(f):
+            no_gw(f)
+            f["facts"]["us-gaap"].pop(CR_ACQ_TAGS[0])
+        par = notes("MSFT", partial)
+        gat = notes("CTSH", gate)
+        coi = notes("CTSH", no_gw)
+        qui = notes("CTSH", no_gw_no_spend)
+        i0, i1, i2 = (_ui.find(k) for k in (
+            '_df(_b["t_cap"])', '_b["cap_notes"]', '_df(_b["t_ronc"])'))
+        return (par == [("warning", CR_PARTIAL_INT)]
+                and [k for k, _ in gat] == ["info", "warning"]
+                and "not read as acquisition intangibles" in gat[1][1]
+                and [k for k, _ in coi] == ["info"]
+                and "Acquisition spend IS filed" in coi[0][1]
+                and [k for k, _ in qui] == ["info"]
+                and "IS filed" not in qui[0][1]
+                and "stands on tangible capital alone" in qui[0][1]
+                and b("CTSH")["cap_notes"] == []
+                and notes("BRBR", partial) == []
+                and -1 < i0 < i1 < i2)
+    t("CR 63: the three notes about a base short of the complete one "
+      "print under the return table when they apply, and only when at "
+      "least one year's capital base reads", c63,
+      "the finite-lived partial, the no-goodwill gate, the no-goodwill "
+      "sentence with and without filed spend; none on a complete line")
+
+    def c64():
+        okk, got = clean(repro_record)
+        if not okk:
+            return False, got
+        sm_ = small()
+        raw = {c["fy"]: c["growth"] for c in sm_["op_cells"]}
+        ebit = _CR_FX_SMALL["ebit"]
+        return (sm_["nd_rec"] > 1 and sm_["nd_ps"] > 2
+                and all(v == "" for v in sm_["captions"].values())
+                and all(b(nm)["nd_rec"] == 1 for nm in ("MSFT", "CTSH"))
+                and col(sm_["t_record"], "Operating profit growth %")[1:]
+                == ["-9.3", "-46.8", "103.8", "-37.4", "127.2", "43.7",
+                    "-4.8", "69.8", "4.3"]
+                and all(raw[fy] == ebit[fy] / ebit[fy - 1] - 1.0
+                        for fy in range(2017, 2026))
+                and cr_widen(1, lambda nd: ["x"]) == (CR_ND_CAP, ["x"])
+                and cr_widen(1, lambda nd: [] if nd >= 3 else ["x"])
+                == (3, [])
+                and cr_cap_caption([]) == ""
+                and "At six decimals" in cr_cap_caption(["a", "b"])
+                and "a, b" in cr_cap_caption(["a", "b"])
+                and "not changed to fit" in cr_cap_caption(["a"])
+                and all(f'_b["captions"]["{k}"]' in _ui for k in
+                        ("record", "per share", "return", "reinvestment")))
+    t("CR 64: every growth cell and compound rate reproduces from the "
+      "levels printed in its own table; a table widens its decimals to "
+      "get there, never changes a figure, and says so at the cap", c64,
+      "a CLMB-sized record widens; the large filers stay at one decimal")
 
     return out
 
@@ -10242,6 +10883,7 @@ if _cr_go and _tk:
         _rec = cr_record(_tk)
     except ValueError as _e:
         st.error(str(_e) + cr_foreign_route_suffix(str(_e)))
+        st.caption(CR_READER_REFUSAL)
         _page_footer()
         st.stop()
 
@@ -10256,6 +10898,7 @@ if _cr_go and _tk:
         st.stop()
     if _rec["stop"] == "foreign_note":
         st.error(_rec["fnote"] + cr_foreign_route_suffix(_rec["fnote"]))
+        st.caption(CR_READER_REFUSAL)
         _page_footer()
         st.stop()
     if _rec["stop"] == "no_dates":
@@ -10296,6 +10939,8 @@ if _cr_go and _tk:
         st.caption(cr_md(_s))
     _df(_b["t_rates"])
     st.caption(CR_BASE + " " + CR_TURN)
+    if _b["captions"]["record"]:
+        st.caption(cr_md(_b["captions"]["record"]))
 
     st.subheader("Owners' earnings per share, the division")
     st.markdown(cr_md(_b["share_label"]))
@@ -10308,24 +10953,36 @@ if _cr_go and _tk:
     st.caption(CR_NOISE + " Net income plus the GAAP charge minus the "
                "true stock-comp cost is owners' earnings; owners' "
                "earnings over the share count is the per-share figure.")
+    st.caption(CR_SBC_CAPTION)
+    if _b["captions"]["per share"]:
+        st.caption(cr_md(_b["captions"]["per share"]))
     st.caption(CR_HB_LATEST)
 
     st.subheader("Return on capital")
     st.markdown(CR_CONTRAST)
     _df(_b["t_cap"])
-    st.caption(CR_YEAR_END_CAVEAT)
+    # Under the table, in full: a table cell cuts long text on screen.
+    for _s in _b["marks"]:
+        st.markdown(cr_md("\\* " + _s))
+    if _b["rung_note"]:
+        st.markdown(cr_md(_b["rung_note"]))
+    for _kind, _s in _b["cap_notes"]:
+        (st.warning if _kind == "warning" else st.info)(cr_md(_s))
+    st.caption(CR_YEAR_END_OWN)
     st.caption(CR_FLOOR_SENT + " The SBC-corrected column applies the "
                "year's own GAAP charge and true cost to the same base.")
-    for _s in _b["marks"]:
-        st.caption(cr_md("* " + _s))
     st.markdown(CR_RONC_SENT)
     _df(_b["t_ronc"])
+    if _b["captions"]["return"]:
+        st.caption(cr_md(_b["captions"]["return"]))
 
     st.subheader("Reinvestment")
     _df(_b["t_rein"])
     for _s in _b["rein_lines"]:
         st.markdown(cr_md(_s))
     st.caption(CR_BUYBACK_CAPTION)
+    if _b["captions"]["reinvestment"]:
+        st.caption(cr_md(_b["captions"]["reinvestment"]))
     st.caption(CR_DIV_POINTER)
 
     st.subheader("What this record cannot show")
@@ -10335,6 +10992,8 @@ if _cr_go and _tk:
         st.info(cr_md(_b["pointer"]))
 
     with st.expander("Notes and detail"):
+        if _rec["notes"]:
+            st.caption(CR_NOTES_LEAD)
         for _n in _rec["notes"]:
             st.info(str(_n))
         st.markdown("**What was read from the filings (this page's own "
