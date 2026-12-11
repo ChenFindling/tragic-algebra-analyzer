@@ -7,7 +7,7 @@ the numeric prefix. THE MENU MAP IS FROZEN (toolkit pass, 12 Sep 2026;
 9 added 13 Sep 2026; 10 added 17 Sep 2026; 11 added 18 Sep 2026;
 12 added 20 Sep 2026; 13 added 21 Sep 2026; 14 added 25 Sep
 2026; 15 added 27 Sep 2026; 16 added 29 Sep 2026;
-17 added 30 Sep 2026):
+17 added 30 Sep 2026; 18 added 11 Dec 2026):
 
     1   Tragic Algebra Analyzer
     2   Hundred Bagger Checker      (renders "100-Bagger Checker" on the page)
@@ -25,6 +25,7 @@ the numeric prefix. THE MENU MAP IS FROZEN (toolkit pass, 12 Sep 2026;
     15  Altman Z-Score              (added 27 Sep 2026)
     16  Serial Acquirers            (added 29 Sep 2026)
     17  Runway & Dilution           (added 30 Sep 2026)
+    18  Compounder Record           (added 11 Dec 2026)
     99  Return Calculator           (structurally last for the life of the kit)
 
 3 is retired and is never reused; 8 is reserved. Never reuse a number. The
@@ -64,6 +65,7 @@ MENU: list[tuple[str, str, str]] = [
     ("pages/15_Altman.py",                 "🌡️", "Altman Z-Score"),
     ("pages/16_Serial_Acquirers.py",       "🧲", "Serial Acquirers"),
     ("pages/17_Runway.py",                 "⏳", "Runway & Dilution"),
+    ("pages/18_Compounder_Record.py",      "🪜", "Compounder Record"),
     ("pages/99_Return_Calculator.py",      "📈", "Return Calculator"),
 ]
 
@@ -86,6 +88,7 @@ ROUTER: list[tuple[str, list[tuple[str, str]]]] = [
         ("Is a loss-maker turning the corner?", "Inflection Checker"),
         ("Good business at a cheap price, by the numbers?", "Magic Formula"),
         ("Is the dividend real, covered, and growing?", "Dividends"),
+        ("Has it grown year after year, and is it still?", "Compounder Record"),
     ]),
     ("Special shapes", [
         ("Trading below liquidation value?", "Net-Nets"),
@@ -246,6 +249,21 @@ PAGE_BLURBS: dict[str, str] = {
         "the filings do not split them. A filer that generates cash gets a clean answer "
         "saying so, with its cash position still shown. No survival verdict is printed "
         "here, ever, and none is implied."
+    ),
+    "Compounder Record": (
+        "A year-by-year record of whether a business has grown and earned its return on "
+        "capital, and whether that is still true in the latest year. One row per fiscal "
+        "year over the years this kit reads: revenue, operating profit and owners' "
+        "earnings per share, each with the count of years it rose out of the pairs that "
+        "can be read, a compound rate printed with its window and its starting level, and "
+        "the latest year beside it, because a long-run rate hides a turn at the end. Then "
+        "return on capital with the goodwill counted, the Serial Acquirers page's "
+        "definition, and the return on new capital over three windows side by side, "
+        "because that figure is decided by its starting year. Then where the money went: "
+        "dividends, buybacks and the share count. There is no score and no verdict here. "
+        "The page reads a record and does not forecast: a record can rise every year up "
+        "to the year it turns, and what a business depends on is not in these figures. "
+        "The surfaces are this toolkit's own design, and the page says so."
     ),
     "Return Calculator": (
         "A plain compound-return calculator: ending amount, required return, years to "
