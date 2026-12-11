@@ -54,6 +54,7 @@ read or failed to find.
 | **Altman Z-Score** | Altman's bankruptcy score: five filed ratios, his coefficients, his zone labels with attribution, the model selected by SIC |
 | **Serial Acquirers** | Growth bought versus grown: acquisition spend, goodwill, deal currency issuance, and return on capital with the goodwill counted |
 | **Runway & Dilution** | Months of cash at the filed burn rate, and the as-filed record of equity issuance priced per share |
+| **Compounder Record** | Has it grown and earned its return on capital year after year, and is that still true in the latest year |
 | **Return Calculator** | Plain compound-return arithmetic, deliberately last in the menu |
 
 ---
@@ -711,6 +712,77 @@ question, with its cash position shown anyway. A filer whose operating cash flow
 positive while free cash flow is negative gets both figures and the page says which
 is which. Financials route to the Financials Checker; foreign filers to the Non-US
 Checker.
+
+## 🪜 Compounder Record
+
+The question a long-term holder asks first, answered from the filings alone: has this
+business grown and earned its return on capital year after year, and is that still true
+in the latest year. The record covers the years this kit reads, up to ten fiscal years,
+not the company's full history. The surfaces on this page are this toolkit's own design,
+and the page says so. The pieces it reuses keep their own names: owners' earnings are
+Burry's Tragic Algebra, and the capital base uses Greenblatt's working capital
+definitions.
+
+The page reads a record and does not forecast. A record can rise every year up to the
+year it turns, so every long-run figure is printed with the latest year beside it. There
+is no score, no rank and no verdict word, and the page's own title never appears in its
+output: whether a record deserves that name stays with the reader.
+
+Three lines are followed year by year: revenue, operating profit, and owners' earnings
+per share. Each prints a count of the years it rose out of the pairs that can be read,
+never a count without its denominator. A pair is two rows of the table whose year ends
+sit one fiscal year apart by date, so a hole in a series breaks the pairs on both sides
+of it, and the hole is named. A compound rate prints only over an unbroken run that ends
+at the latest year, with its window and its starting level beside it, and never spans a
+hole. A rise from a loss counts as a rise, but its growth cell refuses, because a rate
+has no base there. The counts are in nominal dollars and ignore size, and the page says
+both under the strip. Where the reader serves a revenue year that the filer later
+restated under a different element, the page prints the figure as served, marks the
+year, and refuses every pair that touches it.
+
+Owners' earnings per share divides the valuation engine's own year by the engine's own
+share count, whichever series the engine served, and the page names that series from the
+engine's panel instead of giving it a fixed name. Every year prints as measured, with the
+arithmetic in the table: net income, plus the GAAP stock comp charge, minus the true
+stock comp cost, over the shares. A single year moves with the timing of buybacks, so
+no year-to-year percentage is printed for the per-share line, only the direction between
+two printed levels, and the pooled figure is printed under the table. Years the engine
+excluded are not measurements and break the pairs around them.
+
+Return on capital is the Serial Acquirers page's definition: operating profit over
+working capital plus net fixed assets plus goodwill and acquired intangibles, each line
+at the year's exact balance date, the addition printed as arithmetic, and the same return
+on SBC-corrected operating profit beside it. The 100-Bagger Checker computes a different
+return, owners' earnings over its own adjusted capital; this page names that contrast
+and never prints the other page's figure.
+
+The build differs from the Serial Acquirers page in the following ways, each of which
+can change a figure. A short-term investments line that is dark at a balance date enters
+at zero only when its nearest filed value is exactly zero, and the cell is marked: if the
+line exists under an element the page does not read, the base is too large and the return
+too low, which is the understating side. Any other dark line refuses the year. One extra
+short-term investments element is read after the reader's own, only at dates they leave
+dark, and only where some balance date carries both at one agreed value, so the join is
+proven and not assumed. Balance dates come from each annual report's own balance sheet,
+where that page takes them from the revenue series, and they must match the end of the
+operating profit period, or the year refuses. And because the dates no longer come from
+revenue, a year whose revenue is not read, or whose revenue figure was later superseded,
+refuses: the working cash part of the base is a share of revenue.
+
+Return on new capital, the change in operating profit over the change in capital, is
+decided by its starting year, so three windows print side by side: three years, five
+years, and the full run of years the page could read, each with its division shown. A
+window refuses when an endpoint cannot be read or capital did not grow, and a fall in
+operating profit over grown capital prints as the negative figure it is.
+
+The last surface is where the money went: dividends on the Dividends page's own ladder,
+with never tagged, stale and a filed zero kept apart; buybacks as the engine reads them,
+with the direction of any error stated; and the direction of the share count. Where
+acquisition spend or goodwill is filed, the page prints the filed totals and points to
+the Serial Acquirers page, because growth that was bought looks the same in these lines
+as growth that was grown. What a business depends on, a customer, a regulator or a
+budget, is not in these figures, and the page says that judgement stays with the reader.
+Financials route to the Financials Checker; foreign filers to the Non-US Checker.
 
 ## 📈 Return Calculator
 
