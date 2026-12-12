@@ -6230,9 +6230,42 @@ def dE3_caption(recent: Pooled, gap: bool, no_counts: bool = False) -> str:
     return dE_caption(recent.dE, recent.dE_defined, no_counts)
 
 
+# ══════════════════════════════════════════════════════════════════════
+#  NEGATIVE-IV15 STOP SHOWS ITS EVIDENCE (BRBR, 12 Dec 2026), page-local
+# ══════════════════════════════════════════════════════════════════════
+# "Not investible" used to end the page at the sentence: the footer, then
+# st.stop(), with the year table, the filings table and the assumptions
+# block never rendered. BRBR is the exhibit, found by the Compounder
+# session's census, which had to set total debt to 0 to see the tables:
+# the page stated a verdict and hid everything a reader would check it
+# against. The verdict and its condition are unchanged. The stop now
+# renders the notes and the same three blocks the bottom expander shows
+# (one function, _show_evidence, called from both places so the two
+# cannot drift), then the footer, then stops. Nothing that needs a
+# usable IV15 is shown there: no entry bands, no quality section, no
+# stress test, no calibration box.
+#
+# The assumptions block ends with P/IV15. A price over a negative IV15
+# flips sign and reads like a cheap stock, so that cell refuses out
+# loud. IV15 itself prints as computed: the negative figure is the
+# evidence for the stop.
+
+PIV15_REFUSED = "n/a (IV15 is negative)"
+
+
+def piv15_text(price: float, iv15_value: float) -> str:
+    """The P/IV15 cell of the assumptions block: the ratio to two
+    decimals, as the block has always printed it, and refused by name
+    when IV15 is negative, the one path where the block renders with no
+    verdict figures above it."""
+    if iv15_value < 0:
+        return PIV15_REFUSED
+    return f"{price / iv15_value:.2f}x"
+
+
 def seed_note_self_test() -> list[tuple[str, bool, str]]:
-    """The Seed-note suite — seven checks, printed by the footer beside
-    the engine's own line."""
+    """The Seed-note suite, this page's own checks, printed by the
+    footer beside the engine's own line."""
     out: list[tuple[str, bool, str]] = []
     _rev8 = {fy: 1000.0 for fy in range(2018, 2026)}
 
@@ -6348,6 +6381,53 @@ def seed_note_self_test() -> list[tuple[str, bool, str]]:
                 "radio caption, projection gated off the gap",
                 _g1 >= 0 and _g2 >= 0 and _g3 >= 0,
                 "own-source scan: the three sites the guard must hold"))
+
+    # ── checks 11-12 (12 Dec 2026, the BRBR exhibit): the negative-IV15
+    #    stop used to end the page at its sentence. Source-pinned like
+    #    the placements above (page bodies are invisible to import-time
+    #    dry runs): the stop renders the notes and the evidence before
+    #    the footer and the stop, the three blocks exist once, inside
+    #    the one function both places call, and the P/IV15 cell refuses
+    #    on a negative IV15 instead of printing a negative ratio.
+    _ni = _ssc.find("if iv15_val" + " < 0:")
+    _ns = _ssc.find("st.st" + "op()", _ni) if _ni >= 0 else -1
+    _nstanza = _ssc[_ni:_ns] if 0 <= _ni < _ns else ""
+    _na = _nstanza.find("for kind_, msg in al" + "erts:")
+    _ne = _nstanza.find("_show_evi" + "dence()")
+    _nf = _nstanza.find("_page_foo" + "ter()")
+    _di = _ssc.find("def _show_evi" + "dence() -> None:")
+    _dj = _ssc.find("# ══ ver" + "dict ══", _di) if _di >= 0 else -1
+    _dbody = _ssc[_di:_dj] if 0 <= _di < _dj else ""
+    _bi = _ssc.find("with st.expander(la" + "bel):")
+    _bc = _ssc.find("_show_evi" + "dence()", _bi) if _bi >= 0 else -1
+    _bk = _ssc.find("**Calibrate against a publ" + "ished IV15**")
+    _heads = ('st.write("**Year by ye' + 'ar**")',
+              'st.write("**What was read from the fil' + 'ings**',
+              'st.write("**Assumptions us' + 'ed**')
+    out.append(("Negative-IV15 stop shows the notes and the evidence before it stops; "
+                "one copy of the three blocks, called from both places",
+                ("**Not investi" + "ble.**") in _nstanza
+                and "expanded=True" in _nstanza
+                and 0 <= _na < _ne < _nf
+                and _ssc.count("def _show_evi" + "dence(") == 1
+                and all(_ssc.count(_h) == 1 and _h in _dbody for _h in _heads)
+                and 0 <= _bi < _bc < _bk,
+                "own-source scan: sentence, open expander, notes, evidence, footer, "
+                "stop, in that order; the bottom expander calls the same function"))
+    _pi = _ssc.find("P/IV15 {piv15_te" + "xt(price, iv15_val)}")
+    out.append(("P/IV15 in the assumptions block: the ratio as always, refused by "
+                "name on a negative IV15",
+                piv15_text(209.17, 91.76) == "2.28x"
+                and piv15_text(275.30, 248.67) == "1.11x"
+                and piv15_text(53.68, 49.06) == "1.09x"
+                and piv15_text(30.0, -12.0) == PIV15_REFUSED
+                and piv15_text(30.0, -0.004) == PIV15_REFUSED
+                and "negative" in PIV15_REFUSED
+                and not any(_ch.isdigit() for _ch in PIV15_REFUSED.replace("IV15", ""))
+                and _pi >= 0
+                and ("P/IV15 {rat" + "io:.2f}x") not in _ssc,
+                "CRM 2.28x, ADBE 1.11x, HRB 1.09x as their recorded pages printed; "
+                "a negative IV15 prints " + PIV15_REFUSED + ", never a negative ratio"))
 
     return out
 
@@ -6931,6 +7011,81 @@ if years and ticker and st.session_state.get("tk") == ticker:
     lad = ladder(par)
     iv15_val = lad[15]   # renamed from iv15 (trio session): the span now owns that name as the engine helper
 
+    # 12 Dec 2026 (BRBR): the year table, the filings table and the
+    # assumptions block, moved here byte for byte from the bottom
+    # expander so the negative-IV15 stop can show them too. Defined in
+    # the page body because it reads the boxes above; called from the
+    # stop and from the bottom expander, nowhere else. The one changed
+    # line is the block's last: P/IV15 goes through piv15_text.
+    def _show_evidence() -> None:
+        st.write("**Year by year**")
+        # A year whose net income is a rounding error against the rest of the
+        # window cannot carry a ratio; the pooled figures below still weight it
+        # in full. See the per-year cell block near the top of the file.
+        # The cell says WHY it is blank rather than leaning on the caption
+        # below it. Streamlit's fullscreen renders the dataframe alone, and
+        # the normal view crops the ΔE column off the right edge — so the
+        # only view that shows this cell was the one view that could not
+        # show its explanation. A bare em dash there reads like a lookup
+        # that failed rather than a deliberate refusal.
+        _dE_text = lambda v: "n/a (base too small)" if v is None else f"{v:.1%}"
+        _med_N = median_positive_N([y.N for y in years])
+        _blank_dE = [y.fy for y in years if dE_cell(y.N, y.dE, _med_N) is None]
+        # PDEX: one decimal count for all five dollar columns, chosen from
+        # the table's own largest value. See money_decimals.
+        _mfmt = money_fmt([v for y in years for v in (y.N, y.G, y.T, y.omega, y.OE)])
+        st.dataframe(pd.DataFrame([{
+            "FY": f"{y.fy}*" if y.excluded else str(y.fy),
+            "Net income": y.N, "GAAP SBC": y.G, "Buybacks": y.T,
+            "Share change": y.dS, "Avg price": y.price, "True SBC cost": y.omega,
+            "Owners' earnings": y.OE,
+            # Formatted here rather than left to the styler: st.dataframe does
+            # not honour na_rep and prints a bare "None" into the cell, which
+            # reads like a failure rather than a deliberate blank.
+            "ΔE": _dE_text(dE_cell(y.N, y.dE, _med_N))} for y in years]).style.format({
+                "Net income": _mfmt, "GAAP SBC": _mfmt, "Buybacks": _mfmt,
+                "Share change": "{:+,.1f}", "Avg price": "${:,.2f}", "True SBC cost": _mfmt,
+                "Owners' earnings": _mfmt}, na_rep="—"),
+            width='stretch', hide_index=True)
+        if _blank_dE:
+            st.caption(
+                "ΔE reads n/a for "
+                + ", ".join(f"FY{f}" for f in _blank_dE)
+                + (": net income there is too small against the rest of the window to divide by, "
+                   "so the ratio would describe the denominator rather than the company. Owners' "
+                   "earnings for those years are shown as measured and are weighted in full "
+                   "inside the pooled figures."))
+
+        st.write("**What was read from the filings** — every tag, found or missing")
+        st.dataframe(pd.DataFrame(pre.get("tags", [])), width='stretch', hide_index=True)
+        st.caption(
+            "A zero in this app is either something the company did not do or a tag this reader "
+            "does not know. If a line you know exists reads fewer years than net income, that is "
+            "a bug worth reporting — the tag name is the whole fix.")
+
+        st.write("**Assumptions used** — paste this if something looks wrong")
+        st.code(
+            f"{tk}   price {price:,.2f}   shares {shares:,.1f}M   "
+            f"mkt cap ${shares*price/1000:,.2f}B\n"
+            f"forward net income  {fwd_N:,.0f}\n"
+            f"ΔE applied          {applied_dE:.1%}"
+            + (f" (capped from {use_dE:.1%})" if dE_capped else "   ")
+            + f"   (full {dE_caption(pooled.dE, pooled.dE_defined, False)} / 3y "
+            + f"{dE3_caption(recent, recent_gap)})\n"
+            f"median OE, 5y       {median_OE:,.0f}\n"
+            f"owners' earnings    {OE:,.0f}   ({OE/shares:,.2f}/share)"
+            # ARM, 26 Aug 2026: the block showed "ΔE applied -16.2%" beside
+            # "owners' earnings 556" and no arithmetic connects those two. The
+            # seed came from the median because a negative ΔE cannot project,
+            # which the reader had no way to know from a block whose whole
+            # purpose is to be pasted when something looks wrong.
+            + ("\n" + " " * 20 + "seeded from " + seed_source) + "\n"
+            f"net cash            {net_cash:,.0f}   ({net_cash/shares:,.2f}/share)\n"
+            f"tier                {tier_name}   growth {growth:.2%}\n"
+            f"exit multiple       {exit_m:g}x   blend {blend:g}   leg {m2_style}\n"
+            + (f"stage 0             {s0_years}y at {s0_growth:.1%}\n" if s0_years else "")
+            + f"IV15                {iv15_val:,.2f}   P/IV15 {piv15_text(price, iv15_val)}", language="text")
+
     # ══ verdict ══════════════════════════════════════════════════════
     st.markdown("---")
     st.subheader(f"Verdict · {tk}")
@@ -6942,6 +7097,14 @@ if years and ticker and st.session_state.get("tk") == ticker:
     if iv15_val < 0:
         st.error(f"**Not investible.** No share price — not even one cent — delivers 15% a year "
                  f"to a long-term shareholder in {tk} on these inputs.")
+        # BRBR, 12 Dec 2026: this stop used to end the page here, so the
+        # verdict stood with nothing under it to check it against. The
+        # notes and the evidence render before the footer and the stop.
+        with st.expander("Notes and detail" + (f" · {len(alerts)} to review" if alerts else ""),
+                         expanded=True):
+            for kind_, msg in alerts:
+                getattr(st, kind_)(msg)
+            _show_evidence()
         _page_footer()
         st.stop()
 
@@ -7100,73 +7263,7 @@ if years and ticker and st.session_state.get("tk") == ticker:
         for kind_, msg in alerts:
             getattr(st, kind_)(msg)
 
-        st.write("**Year by year**")
-        # A year whose net income is a rounding error against the rest of the
-        # window cannot carry a ratio; the pooled figures below still weight it
-        # in full. See the per-year cell block near the top of the file.
-        # The cell says WHY it is blank rather than leaning on the caption
-        # below it. Streamlit's fullscreen renders the dataframe alone, and
-        # the normal view crops the ΔE column off the right edge — so the
-        # only view that shows this cell was the one view that could not
-        # show its explanation. A bare em dash there reads like a lookup
-        # that failed rather than a deliberate refusal.
-        _dE_text = lambda v: "n/a (base too small)" if v is None else f"{v:.1%}"
-        _med_N = median_positive_N([y.N for y in years])
-        _blank_dE = [y.fy for y in years if dE_cell(y.N, y.dE, _med_N) is None]
-        # PDEX: one decimal count for all five dollar columns, chosen from
-        # the table's own largest value. See money_decimals.
-        _mfmt = money_fmt([v for y in years for v in (y.N, y.G, y.T, y.omega, y.OE)])
-        st.dataframe(pd.DataFrame([{
-            "FY": f"{y.fy}*" if y.excluded else str(y.fy),
-            "Net income": y.N, "GAAP SBC": y.G, "Buybacks": y.T,
-            "Share change": y.dS, "Avg price": y.price, "True SBC cost": y.omega,
-            "Owners' earnings": y.OE,
-            # Formatted here rather than left to the styler: st.dataframe does
-            # not honour na_rep and prints a bare "None" into the cell, which
-            # reads like a failure rather than a deliberate blank.
-            "ΔE": _dE_text(dE_cell(y.N, y.dE, _med_N))} for y in years]).style.format({
-                "Net income": _mfmt, "GAAP SBC": _mfmt, "Buybacks": _mfmt,
-                "Share change": "{:+,.1f}", "Avg price": "${:,.2f}", "True SBC cost": _mfmt,
-                "Owners' earnings": _mfmt}, na_rep="—"),
-            width='stretch', hide_index=True)
-        if _blank_dE:
-            st.caption(
-                "ΔE reads n/a for "
-                + ", ".join(f"FY{f}" for f in _blank_dE)
-                + (": net income there is too small against the rest of the window to divide by, "
-                   "so the ratio would describe the denominator rather than the company. Owners' "
-                   "earnings for those years are shown as measured and are weighted in full "
-                   "inside the pooled figures."))
-
-        st.write("**What was read from the filings** — every tag, found or missing")
-        st.dataframe(pd.DataFrame(pre.get("tags", [])), width='stretch', hide_index=True)
-        st.caption(
-            "A zero in this app is either something the company did not do or a tag this reader "
-            "does not know. If a line you know exists reads fewer years than net income, that is "
-            "a bug worth reporting — the tag name is the whole fix.")
-
-        st.write("**Assumptions used** — paste this if something looks wrong")
-        st.code(
-            f"{tk}   price {price:,.2f}   shares {shares:,.1f}M   "
-            f"mkt cap ${shares*price/1000:,.2f}B\n"
-            f"forward net income  {fwd_N:,.0f}\n"
-            f"ΔE applied          {applied_dE:.1%}"
-            + (f" (capped from {use_dE:.1%})" if dE_capped else "   ")
-            + f"   (full {dE_caption(pooled.dE, pooled.dE_defined, False)} / 3y "
-            + f"{dE3_caption(recent, recent_gap)})\n"
-            f"median OE, 5y       {median_OE:,.0f}\n"
-            f"owners' earnings    {OE:,.0f}   ({OE/shares:,.2f}/share)"
-            # ARM, 26 Aug 2026: the block showed "ΔE applied -16.2%" beside
-            # "owners' earnings 556" and no arithmetic connects those two. The
-            # seed came from the median because a negative ΔE cannot project,
-            # which the reader had no way to know from a block whose whole
-            # purpose is to be pasted when something looks wrong.
-            + ("\n" + " " * 20 + "seeded from " + seed_source) + "\n"
-            f"net cash            {net_cash:,.0f}   ({net_cash/shares:,.2f}/share)\n"
-            f"tier                {tier_name}   growth {growth:.2%}\n"
-            f"exit multiple       {exit_m:g}x   blend {blend:g}   leg {m2_style}\n"
-            + (f"stage 0             {s0_years}y at {s0_growth:.1%}\n" if s0_years else "")
-            + f"IV15                {iv15_val:,.2f}   P/IV15 {ratio:.2f}x", language="text")
+        _show_evidence()
 
         st.write("**Calibrate against a published IV15**")
         target = st.number_input("Published IV15", value=0.0, step=0.01,
