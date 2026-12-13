@@ -6249,17 +6249,49 @@ def dE3_caption(recent: Pooled, gap: bool, no_counts: bool = False) -> str:
 # flips sign and reads like a cheap stock, so that cell refuses out
 # loud. IV15 itself prints as computed: the negative figure is the
 # evidence for the stop.
+#
+# 13 Dec 2026, the two neighbouring stops and the zero edge. The "not
+# believable" stop showed its notes and no tables; the "Required
+# return" stop showed nothing. Both now show the same evidence. The
+# second cannot be reached with the tiers above (the highest terminal
+# cap is 7% against the 15% rung, and a share count of zero or less is
+# stopped earlier), so it is proven by fixture only; if it is ever
+# reached, IV15 is not a number there, and both cells of the block's
+# last line refuse by name instead of printing the float's own word
+# for it. And an IV15 of exactly zero (MSFT with owners' earnings 0,
+# cash 0, debt 0) passed the less-than-zero test and died on the
+# P/IV15 division one line below, with no footer. "Not investible"
+# now fires at zero or less: its sentence is as true of zero as of a
+# negative, and the P/IV15 cell says zero where it is zero.
 
 PIV15_REFUSED = "n/a (IV15 is negative)"
+PIV15_REFUSED_ZERO = "n/a (IV15 is zero)"
+PIV15_REFUSED_NAN = "n/a (IV15 is not a number)"
+IV15_REFUSED_NAN = "n/a (not a number on these inputs)"
+
+
+def iv15_cell_text(iv15_value: float) -> str:
+    """The IV15 cell of the assumptions block: the figure to two
+    decimals, as the block has always printed it; a zero with no sign;
+    refused by name when the engine returned no number."""
+    if iv15_value != iv15_value:
+        return IV15_REFUSED_NAN
+    if iv15_value == 0:
+        return "0.00"
+    return f"{iv15_value:,.2f}"
 
 
 def piv15_text(price: float, iv15_value: float) -> str:
     """The P/IV15 cell of the assumptions block: the ratio to two
     decimals, as the block has always printed it, and refused by name
-    when IV15 is negative, the one path where the block renders with no
-    verdict figures above it."""
+    on the three paths where the block renders with no verdict figures
+    above it: IV15 negative, IV15 zero, IV15 not a number."""
+    if iv15_value != iv15_value:
+        return PIV15_REFUSED_NAN
     if iv15_value < 0:
         return PIV15_REFUSED
+    if iv15_value == 0:
+        return PIV15_REFUSED_ZERO
     return f"{price / iv15_value:.2f}x"
 
 
@@ -6382,19 +6414,29 @@ def seed_note_self_test() -> list[tuple[str, bool, str]]:
                 _g1 >= 0 and _g2 >= 0 and _g3 >= 0,
                 "own-source scan: the three sites the guard must hold"))
 
-    # ── checks 11-12 (12 Dec 2026, the BRBR exhibit): the negative-IV15
-    #    stop used to end the page at its sentence. Source-pinned like
-    #    the placements above (page bodies are invisible to import-time
-    #    dry runs): the stop renders the notes and the evidence before
-    #    the footer and the stop, the three blocks exist once, inside
-    #    the one function both places call, and the P/IV15 cell refuses
-    #    on a negative IV15 instead of printing a negative ratio.
-    _ni = _ssc.find("if iv15_val" + " < 0:")
-    _ns = _ssc.find("st.st" + "op()", _ni) if _ni >= 0 else -1
-    _nstanza = _ssc[_ni:_ns] if 0 <= _ni < _ns else ""
-    _na = _nstanza.find("for kind_, msg in al" + "erts:")
-    _ne = _nstanza.find("_show_evi" + "dence()")
-    _nf = _nstanza.find("_page_foo" + "ter()")
+    # ── checks 11-13 (12 and 13 Dec 2026, the BRBR exhibit and the two
+    #    neighbouring stops): the three verdict stops used to end the
+    #    page at their sentences (the "not believable" one after its
+    #    notes). Source-pinned like the placements above (page bodies
+    #    are invisible to import-time dry runs): each stop renders the
+    #    notes and the evidence before the footer and the stop, the
+    #    three blocks exist once, inside the one function every place
+    #    calls, "Not investible" fires at zero or less so the P/IV15
+    #    division below it never sees a zero, and the block's last line
+    #    refuses by name where IV15 is negative, zero or not a number.
+    def _wired(_st: str) -> bool:
+        _a = _st.find("for kind_, msg in al" + "erts:")
+        _e = _st.find("_show_evi" + "dence()")
+        _f = _st.find("_page_foo" + "ter()")
+        return "expanded=True" in _st and 0 <= _a < _e < _f
+
+    def _stanza(_from: int) -> str:
+        _to = _ssc.find("st.st" + "op()", _from) if _from >= 0 else -1
+        return _ssc[_from:_to] if 0 <= _from < _to else ""
+
+    _ni = _ssc.find("if iv15_val" + " <= 0:")
+    _nstanza = _stanza(_ni)
+    _rd = _ssc.find("    ratio = price / iv15" + "_val\n")
     _di = _ssc.find("def _show_evi" + "dence() -> None:")
     _dj = _ssc.find("# ══ ver" + "dict ══", _di) if _di >= 0 else -1
     _dbody = _ssc[_di:_dj] if 0 <= _di < _dj else ""
@@ -6404,30 +6446,78 @@ def seed_note_self_test() -> list[tuple[str, bool, str]]:
     _heads = ('st.write("**Year by ye' + 'ar**")',
               'st.write("**What was read from the fil' + 'ings**',
               'st.write("**Assumptions us' + 'ed**')
-    out.append(("Negative-IV15 stop shows the notes and the evidence before it stops; "
-                "one copy of the three blocks, called from both places",
+    out.append(("Not-investible stop fires at zero or less and shows the notes and the "
+                "evidence before it stops; one copy of the three blocks",
                 ("**Not investi" + "ble.**") in _nstanza
-                and "expanded=True" in _nstanza
-                and 0 <= _na < _ne < _nf
+                and _wired(_nstanza)
+                and ("if iv15_val" + " < 0:") not in _ssc
+                and 0 <= _ni < _rd
+                and _ssc.count("ratio = price / iv15" + "_val") == 1
                 and _ssc.count("def _show_evi" + "dence(") == 1
                 and all(_ssc.count(_h) == 1 and _h in _dbody for _h in _heads)
                 and 0 <= _bi < _bc < _bk,
                 "own-source scan: sentence, open expander, notes, evidence, footer, "
-                "stop, in that order; the bottom expander calls the same function"))
-    _pi = _ssc.find("P/IV15 {piv15_te" + "xt(price, iv15_val)}")
-    out.append(("P/IV15 in the assumptions block: the ratio as always, refused by "
-                "name on a negative IV15",
-                piv15_text(209.17, 91.76) == "2.28x"
+                "stop, in that order, above the P/IV15 division; the bottom expander "
+                "calls the same function"))
+    _nan = float("nan")
+    _texts = (PIV15_REFUSED, PIV15_REFUSED_ZERO, PIV15_REFUSED_NAN, IV15_REFUSED_NAN)
+
+    def _last_line_values() -> bool:
+        return (piv15_text(209.17, 91.76) == "2.28x"
                 and piv15_text(275.30, 248.67) == "1.11x"
                 and piv15_text(53.68, 49.06) == "1.09x"
-                and piv15_text(30.0, -12.0) == PIV15_REFUSED
+                and piv15_text(439.91, 347.50) == "1.27x"
+                and piv15_text(16.68, 7.49) == "2.23x"
+                and iv15_cell_text(347.50) == "347.50"
+                and iv15_cell_text(7.49) == "7.49"
+                and iv15_cell_text(-1.40) == "-1.40"
+                and piv15_text(16.68, -1.40) == PIV15_REFUSED
                 and piv15_text(30.0, -0.004) == PIV15_REFUSED
+                and piv15_text(439.91, 0.0) == PIV15_REFUSED_ZERO
+                and piv15_text(439.91, -0.0) == PIV15_REFUSED_ZERO
+                and iv15_cell_text(0.0) == "0.00"
+                and iv15_cell_text(-0.0) == "0.00"
+                and piv15_text(439.91, _nan) == PIV15_REFUSED_NAN
+                and iv15_cell_text(_nan) == IV15_REFUSED_NAN)
+
+    try:
+        _values_ok = _last_line_values()
+    except ArithmeticError:
+        # a helper that divides by the zero it should have refused is a
+        # failed check, not a crashed suite
+        _values_ok = False
+    out.append(("Last line of the assumptions block: the figures as always, refused by "
+                "name where IV15 is negative, zero or not a number",
+                _values_ok
+                and len(set(_texts)) == 4
                 and "negative" in PIV15_REFUSED
-                and not any(_ch.isdigit() for _ch in PIV15_REFUSED.replace("IV15", ""))
-                and _pi >= 0
+                and "zero" in PIV15_REFUSED_ZERO
+                and "negative" not in PIV15_REFUSED_ZERO
+                and all(_t.startswith("n/a (") and "nan" not in _t.lower()
+                        and not any(_ch.isdigit() for _ch in _t.replace("IV15", ""))
+                        for _t in _texts)
+                and ("IV15                {iv15_cell_te" + "xt(iv15_val)}   "
+                     "P/IV15 {piv15_te" + "xt(price, iv15_val)}") in _ssc
+                and ("{iv15_val:,.2f}   P/I" + "V15") not in _ssc
                 and ("P/IV15 {rat" + "io:.2f}x") not in _ssc,
                 "CRM 2.28x, ADBE 1.11x, HRB 1.09x as their recorded pages printed; "
-                "a negative IV15 prints " + PIV15_REFUSED + ", never a negative ratio"))
+                "MSFT 347.50 and 1.27x, BRBR -1.40 refused and 7.49 at 2.23x as the "
+                "12 Dec live run printed; zero prints 0.00 and "
+                + PIV15_REFUSED_ZERO + "; no number prints " + IV15_REFUSED_NAN))
+    _qi = _ssc.find("if iv15_val" + " != iv15_val:")
+    _qst = _stanza(_qi)
+    _xi = _ssc.find("\n    if _bro" + "ken:\n")
+    _xst = _stanza(_xi)
+    out.append(("The 'Required return' and 'not believable' stops show the notes and "
+                "the evidence before they stop",
+                ("Required return must exceed the tier's termi" + "nal growth cap.") in _qst
+                and _wired(_qst)
+                and ("**This result is not belie" + "vable") in _xst
+                and _wired(_xst)
+                and 0 <= _qi < _xi
+                and _ssc.count("_show_evi" + "dence()") == 5,
+                "own-source scan of both stanzas: sentence, open expander, notes, "
+                "evidence, footer, stop; four calls and one definition in the file"))
 
     return out
 
@@ -7084,7 +7174,7 @@ if years and ticker and st.session_state.get("tk") == ticker:
             f"tier                {tier_name}   growth {growth:.2%}\n"
             f"exit multiple       {exit_m:g}x   blend {blend:g}   leg {m2_style}\n"
             + (f"stage 0             {s0_years}y at {s0_growth:.1%}\n" if s0_years else "")
-            + f"IV15                {iv15_val:,.2f}   P/IV15 {piv15_text(price, iv15_val)}", language="text")
+            + f"IV15                {iv15_cell_text(iv15_val)}   P/IV15 {piv15_text(price, iv15_val)}", language="text")
 
     # ══ verdict ══════════════════════════════════════════════════════
     st.markdown("---")
@@ -7092,9 +7182,19 @@ if years and ticker and st.session_state.get("tk") == ticker:
 
     if iv15_val != iv15_val:
         st.error("Required return must exceed the tier's terminal growth cap.")
+        # 13 Dec 2026: this stop showed nothing under its sentence. Same
+        # treatment as the stop below; the block's IV15 and P/IV15 cells
+        # refuse by name here (iv15_cell_text, piv15_text).
+        with st.expander("Notes and detail" + (f" · {len(alerts)} to review" if alerts else ""),
+                         expanded=True):
+            for kind_, msg in alerts:
+                getattr(st, kind_)(msg)
+            _show_evidence()
         _page_footer()
         st.stop()
-    if iv15_val < 0:
+    # 13 Dec 2026: zero or less, not less than zero. An IV15 of exactly
+    # zero passed the old test and crashed on the division below.
+    if iv15_val <= 0:
         st.error(f"**Not investible.** No share price — not even one cent — delivers 15% a year "
                  f"to a long-term shareholder in {tk} on these inputs.")
         # BRBR, 12 Dec 2026: this stop used to end the page here, so the
@@ -7137,6 +7237,10 @@ if years and ticker and st.session_state.get("tk") == ticker:
         with st.expander("Notes and detail", expanded=True):
             for kind_, msg in alerts:
                 getattr(st, kind_)(msg)
+            # 13 Dec 2026: the notes alone were shown here; the tables
+            # and the assumptions block are what the wrong input is
+            # found in.
+            _show_evidence()
         _page_footer()
         st.stop()
 
