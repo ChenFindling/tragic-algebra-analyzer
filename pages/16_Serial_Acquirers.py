@@ -29,6 +29,22 @@ home and the contrast sentence says so. Financials route to the
 Financials Checker; foreign filers to the Non-US Checker. No score,
 no verdict, no per-deal analysis.
 
+AFTER THE QUEUE CLEAN-UP (13 Dec 2026, display only, no figure moved):
+a refusal says "first filed" when the nearest filed value is after the
+balance date and "last filed" when it is at or before it (it said
+"last filed" for both: MSFT FY2017, LRN FY2020 to FY2022, CLMB FY2016
+and FY2017). Goodwill and its change share one precision, one decimal
+widened until no nonzero change prints as zero, and a zero prints with
+no sign (LRN FY2025 printed "-0.0"). The capital addition takes one
+precision for the whole column, the most any row needs, widened until
+every row adds up as printed (LRN printed three rows in whole dollars
+and one in thousandths). The working-cash box sits inside the form, so
+changing it no longer clears the page. A STATED LIMIT: the return and
+the goodwill change are computed before rounding, so the last digit of
+either can differ from the cells printed beside it; one fixed sentence
+under each table says so. The Compounder Record page is the one that
+widens its tables until every derived cell reproduces.
+
 The reader below is the Tragic Algebra Analyzer's, per the kit's
 per-page copy pattern, byte-verbatim from the trio span of 2 Oct
 2026 (Engine 208; previously the post-FLAG span of 29 Sep 2026) with
@@ -6486,6 +6502,17 @@ SA_PARTIAL_INT = (
     "indefinite-lived portion is not in this figure and the printed "
     "return is HIGHER than the complete line would give.")
 
+# 13 Dec 2026 (Chen's rulings 1 and 2 of that day): the stated limit of
+# this page, said once under each table it is true of. The cells are
+# computed from unrounded figures and are not widened to reproduce; the
+# Compounder Record page is where that rule lives.
+SA_ROUNDING_GW = (
+    "Each goodwill change is computed before rounding, so its last "
+    "digit can differ from the two goodwill cells beside it.")
+SA_ROUNDING_RETURN = (
+    "Each return is computed before rounding, so its last digit can "
+    "differ from what the printed profit and the printed total give.")
+
 SA_YEAR_END_CAVEAT = (
     "Capital is measured at each year's own end, so a year's deals sit "
     "in the base before they have contributed a full year of operating "
@@ -6576,7 +6603,12 @@ def sa_lapse_reason(label: str, fy: int, end: str,
     FY2017's \\$0.11M and FY2026's APM deal; CRM: an intangibles hole
     at FY2014-15 inside an otherwise served series)."""
     near = sa_nearest(dated, end)
-    tail = (f"; last filed {near[0]} at ${near[1]:,.2f}M"
+    # 13 Dec 2026: sa_nearest falls back to the earliest LATER fact when
+    # nothing is filed at or before the date, and the sentence called
+    # that "last filed" too (MSFT FY2017: "last filed 2018-06-30" for a
+    # balance date of 2017-06-30). The word now follows the date.
+    word = ("last filed" if near and near[0] <= end else "first filed")
+    tail = (f"; {word} {near[0]} at ${near[1]:,.2f}M"
             if near else "; no filed value exists at all")
     return (f"no {label} fact at FY{fy}'s balance date ({end})" + tail)
 
@@ -6594,20 +6626,85 @@ def sa_add_arith(parts: list[float]) -> str:
     zero, and "7 + 0 + 0 = 7" over goodwill of 0.112 asserts absence
     the filings deny. True zeros keep their 0 (NFLX's never-tagged
     lines really do enter at 0.0)."""
+    return sa_add_fmt(parts, sa_add_nd(parts))
+
+
+def sa_add_holds(parts: list[float], nd: int) -> bool:
+    """Do the terms, as displayed at nd decimals, add up to the total
+    as displayed at nd decimals? (The test sa_add_arith has always
+    applied, lifted out so the column can ask it of every row.)"""
+    fs = [f"{p:,.{nd}f}" for p in parts]
+    redo = sum(float(x.replace(",", "")) for x in fs)
+    return f"{redo:,.{nd}f}" == f"{sum(parts):,.{nd}f}"
+
+
+def sa_add_nd(parts: list[float]) -> int:
+    """The decimals ONE row needs by its own rule: no nonzero term
+    displays as zero, then the fewest decimals at which the row adds
+    up, six at most."""
     nd0 = 0
     for p in parts:
         if p != 0:
             while nd0 < 6 and float(f"{abs(p):.{nd0}f}") == 0.0:
                 nd0 += 1
     for nd in range(nd0, 7):
-        fs = [f"{p:,.{nd}f}" for p in parts]
-        tot = sum(parts)
-        ft = f"{tot:,.{nd}f}"
-        redo = sum(float(x.replace(",", "")) for x in fs)
-        if f"{redo:,.{nd}f}" == ft:
-            return " + ".join(fs) + f" = {ft}"
-    fs = [f"{p:,.6f}" for p in parts]
-    return " + ".join(fs) + f" = {sum(parts):,.6f}"
+        if sa_add_holds(parts, nd):
+            return nd
+    return 6
+
+
+def sa_add_fmt(parts: list[float], nd: int) -> str:
+    return (" + ".join(f"{p:,.{nd}f}" for p in parts)
+            + f" = {sum(parts):,.{nd}f}")
+
+
+def sa_add_column_nd(rows: list[list[float]]) -> int:
+    """ONE precision for the whole addition column (13 Dec 2026). Each
+    row used to choose its own, which put whole dollars and thousandths
+    in one column (LRN: three rows with no decimals, FY2026 with
+    three). The column takes the most any row needs by its own rule,
+    then widens, six decimals at most, until every row adds up as
+    printed: a row that added up at its own decimals does not always
+    add up at more. This is not the Compounder Record page's rule: the
+    return is not asked to reproduce from the printed total
+    (SA_ROUNDING_RETURN says so on the page)."""
+    if not rows:
+        return 0
+    nd = max(sa_add_nd(p) for p in rows)
+    while nd < 6 and not all(sa_add_holds(p, nd) for p in rows):
+        nd += 1
+    return nd
+
+
+# The goodwill pair (13 Dec 2026, Chen's ruling 1 of that day). Goodwill
+# and its year-over-year change share ONE precision, because the change
+# is the subtraction of the two goodwill cells beside it: one decimal,
+# widened until no nonzero change prints as zero, and no further. LRN
+# FY2025 printed "-0.0" for a change of a few thousand dollars beside
+# two goodwill cells of 246.7. A true zero prints at the pair's
+# precision with no sign. Not a reproduction rule: SA_ROUNDING_GW names
+# the limit on the page.
+SA_GW_ND_CAP = 6
+
+
+def sa_gw_nd(deltas: list) -> int:
+    live = [d for d in deltas if d is not None and d != 0]
+    nd = 1
+    while nd < SA_GW_ND_CAP and any(
+            float(f"{abs(d):.{nd}f}") == 0.0 for d in live):
+        nd += 1
+    return nd
+
+
+def sa_gw_cell(v, nd: int) -> str:
+    """A goodwill level or change at the pair's precision; a dash for
+    an absent fact, as sa_cell; and never a signed zero."""
+    if v is None:
+        return "—"
+    s = f"{v:,.{nd}f}"
+    if s.startswith("-") and float(s.replace(",", "")) == 0.0:
+        return s[1:]
+    return s
 
 
 def sa_cell(v, dp: int = 1) -> str:
@@ -6989,6 +7086,13 @@ def sa_roic_rows(years, meta: dict, facts: dict, gi: dict,
         else:
             omega = (y.Cw - y.Ce) + max(0.0, y.T + y.price * y.dS - y.A)
             r["adj"] = (r["ebit"] + y.G - omega) / cap_in
+    # 13 Dec 2026: one precision for the addition column. Display only;
+    # cap_ex, gw, int and cap_in are the figures set above, untouched.
+    _built = [r for r in rows if r["cap_in"] is not None]
+    _add_nd = sa_add_column_nd([[r["cap_ex"], r["gw"], r["int"]]
+                                for r in _built])
+    for r in _built:
+        r["arith"] = sa_add_fmt([r["cap_ex"], r["gw"], r["int"]], _add_nd)
     return rows, head
 
 
@@ -7471,6 +7575,154 @@ def sa_self_test() -> list[tuple[str, bool, str]]:
         "the escape belongs to markdown surfaces only — wrong tool "
         "for the surface, caught on camera 30 Sep"))
 
+    # ── 13 Dec 2026: the queue clean-up (display only) ──
+    # The MSFT, LRN FY2026 and CLMB fixtures are cells of the nine
+    # tables Chen downloaded from the live page that day, before the
+    # change. The other LRN-sized figures are constructed shapes (the
+    # page prints goodwill at one decimal, so its thousandths are not
+    # on it) and the comments beside them say what each one is for.
+    _sti = "short-term investments"
+    ok(("A refusal says 'first filed' when the nearest filed value is "
+        "after the balance date and 'last filed' when it is at or "
+        "before it",
+        sa_lapse_reason(_sti, 2017, "2017-06-30", {"2018-06-30": 121822.0})
+        == ("no short-term investments fact at FY2017's balance date "
+            "(2017-06-30); first filed 2018-06-30 at $121,822.00M")
+        and sa_lapse_reason(_sti, 2021, "2021-06-30", {"2023-06-30": 111.92})
+        == ("no short-term investments fact at FY2021's balance date "
+            "(2021-06-30); first filed 2023-06-30 at $111.92M")
+        and sa_lapse_reason("short-term debt", 2016, "2016-12-31",
+                            {"2023-12-31": 0.54})
+        == ("no short-term debt fact at FY2016's balance date "
+            "(2016-12-31); first filed 2023-12-31 at $0.54M")
+        and sa_lapse_reason(_sti, 2023, "2023-12-31", {"2013-12-31": 0.0})
+        == ("no short-term investments fact at FY2023's balance date "
+            "(2023-12-31); last filed 2013-12-31 at $0.00M")
+        and "; last filed 2019-06-30 at" in sa_lapse_reason(
+            "cash", 2020, "2020-06-30",
+            {"2019-06-30": 5.0, "2021-06-30": 7.0})
+        and sa_lapse_reason("cash", 2020, "2020-06-30", {}).endswith(
+            "; no filed value exists at all"),
+        "MSFT FY2017, LRN FY2021 and CLMB FY2016 as they now read; "
+        "CLMB FY2023 keeps 'last filed'"))
+
+    _ms_gw = [35122.0, 35683.0, 42026.0, 43351.0, 49711.0, 67524.0,
+              67886.0, 119220.0, 119509.0, 119651.0]
+    _ms_d = [None] + [b - a for a, b in zip(_ms_gw, _ms_gw[1:])]
+    _lr_gw = [246.688, 246.688, 246.676, 246.676]
+    _lr_d = [None] + [b - a for a, b in zip(_lr_gw, _lr_gw[1:])]
+    _lr_nd = sa_gw_nd(_lr_d)
+    _fine = [None, -0.012, 0.004, 0.0]
+    ok(("Goodwill and its change share one precision: one decimal, "
+        "widened until no nonzero change prints as zero, and no "
+        "further; a zero prints with no sign",
+        sa_gw_nd(_ms_d) == 1
+        and [sa_gw_cell(v, 1) for v in _ms_d[1:]]
+        == ["561.0", "6,343.0", "1,325.0", "6,360.0", "17,813.0",
+            "362.0", "51,334.0", "289.0", "142.0"]
+        and [sa_gw_cell(v, 1) for v in _ms_gw[:2]]
+        == ["35,122.0", "35,683.0"]
+        and sa_gw_nd([None, 7.7, 1.9]) == 1
+        and _lr_nd == 2
+        and [sa_gw_cell(v, _lr_nd) for v in _lr_d] == ["—", "0.00",
+                                                       "-0.01", "0.00"]
+        and [sa_gw_cell(v, _lr_nd) for v in _lr_gw[1:3]] == ["246.69",
+                                                             "246.68"]
+        and sa_gw_nd(_fine) == 3
+        and [sa_gw_cell(v, 3) for v in _fine] == ["—", "-0.012", "0.004",
+                                                  "0.000"]
+        and sa_gw_nd([None, 0.0, None]) == 1
+        and sa_gw_cell(0.0, 1) == "0.0"
+        and sa_gw_cell(-0.0, 1) == "0.0"
+        and sa_gw_nd([-0.0000001]) == SA_GW_ND_CAP
+        and sa_gw_cell(-0.0000001, SA_GW_ND_CAP) == "0.000000"
+        and sa_gw_cell(-0.04, 1) == "0.0"
+        and sa_gw_cell(-0.06, 1) == "-0.1",
+        "MSFT's nine changes and CLMB's two stay at one decimal as the "
+        "live page printed them; a change of -0.012 between two "
+        "goodwill cells of 246.7 takes the pair to two decimals"))
+
+    _ms_parts = [[29460.0, 35683.0, 8053.0], [36477.0, 42026.0, 7750.0],
+                 [44151.0, 43351.0, 7038.0], [59715.0, 49711.0, 7800.0],
+                 [74398.0, 67524.0, 11298.0], [95641.0, 67886.0, 9366.0],
+                 [135591.0, 119220.0, 27597.0],
+                 [204966.0, 119509.0, 22604.0],
+                 [313076.0, 119651.0, 18609.0]]
+    _lrn26 = [621.676, 246.676, 10.876]
+    _thou = [[322.412, 246.688, 75.031], [400.537, 246.688, 60.404],
+             [471.288, 246.676, 17.911], _lrn26]
+    # constructed: a row that adds up at its own decimals (none) and
+    # at four, but not at the three its neighbour needs
+    _wide = [[100.00049, 200.00049, 0.0], _lrn26]
+
+    _rr = _ins.getsource(sa_roic_rows)
+
+    def _adds_up(_rows, _nd):
+        return all(sa_add_holds(_p, _nd) for _p in _rows)
+    ok(("The addition column takes one precision: the most any row "
+        "needs, widened until every row adds up as printed",
+        sa_add_column_nd(_ms_parts) == 0
+        and sa_add_fmt(_ms_parts[0], 0) == "29,460 + 35,683 + 8,053 = 73,196"
+        and sa_add_fmt(_ms_parts[8], 0)
+        == "313,076 + 119,651 + 18,609 = 451,336"
+        and all(sa_add_arith(_p) == sa_add_fmt(_p, 0) for _p in _ms_parts)
+        and [sa_add_nd(_p) for _p in ([322.0, 247.0, 75.0], _lrn26)]
+        == [0, 3]
+        and sa_add_arith(_lrn26) == "621.676 + 246.676 + 10.876 = 879.228"
+        and sa_add_column_nd(_thou) == 3
+        and sa_add_fmt(_lrn26, 3) == sa_add_arith(_lrn26)
+        and sa_add_fmt(_thou[0], 3) == "322.412 + 246.688 + 75.031 = 644.131"
+        and [sa_add_nd(_p) for _p in _wide] == [0, 3]
+        and not _adds_up(_wide, 3)
+        and sa_add_column_nd(_wide) == 4
+        and _adds_up(_wide, 4)
+        and sa_add_fmt(_wide[0], 4) == "100.0005 + 200.0005 + 0.0000 = 300.0010"
+        and sa_add_column_nd([]) == 0
+        and 0 < _rr.find("sa_add_ari" + "th([cap_ex, gwv, inv])")
+        < _rr.find("sa_add_column" + "_nd([[r[")
+        < _rr.find('r["arith"] = sa_add' + "_fmt([r[")
+        < _rr.find("return rows, head")
+        and sa_add_column_nd([[6.6, 0.112, 0.149]]) == 2
+        and sa_add_arith([6.6, 0.112, 0.149]) == "6.60 + 0.11 + 0.15 = 6.86",
+        "MSFT's nine rows stay in whole dollars as the live page "
+        "printed them; LRN's FY2026 cell reads the same when the "
+        "column sits at three decimals; a row that stops adding up at "
+        "the column's decimals widens the whole column"))
+
+    _ui16 = _self[_self.rindex("with st.form(" + '"sa_form")'):]
+    _fb = _ui16.find("Working cash floor, % of rev" + "enue")
+    _fs = _ui16.find("st.form_submit_" + "button(")
+    _fe = _ui16.find("if _sa_go and not _tk")
+    _new_text = SA_ROUNDING_GW + " " + SA_ROUNDING_RETURN
+    ok(("The working-cash box sits inside the form; the width argument "
+        "is the current one; the two stated-limit sentences print "
+        "under their tables",
+        0 < _fb < _fs < _fe
+        and _self.count("Working cash floor, % of rev" + "enue") == 1
+        and ("use_container" + "_width") not in _self
+        and _self.count("width=" + '"stretch"') == 4
+        and _ui16.count("st.caption(SA_ROUNDING" + "_GW)") == 1
+        and _ui16.count("st.caption(SA_ROUNDING" + "_RETURN)") == 1
+        and _ui16.find("st.caption(SA_DELTA" + "_BUNDLE)")
+        < _ui16.find("st.caption(SA_ROUNDING" + "_GW)")
+        < _ui16.find("**Deal curr" + "ency.**")
+        < _ui16.find("st.caption(SA_YEAR_END" + "_CAVEAT)")
+        < _ui16.find("st.caption(SA_ROUNDING" + "_RETURN)")
+        < _ui16.find('st.expander("Notes and det' + 'ail")')
+        and _ui16.count("sa_gw_cell(_g, _gw" + "_nd)") == 1
+        and _ui16.count("sa_gw_cell(_d, _gw" + "_nd)") == 1
+        and _ui16.count("_gw_nd = sa_gw" + "_nd([") == 1
+        and ("else sa_cell(_d" + "gw)") not in _ui16
+        and "computed before rounding" in SA_ROUNDING_GW
+        and "computed before rounding" in SA_ROUNDING_RETURN
+        and "two goodwill cells beside it" in SA_ROUNDING_GW
+        and "printed profit and the printed total" in SA_ROUNDING_RETURN
+        and chr(8212) not in _new_text
+        and "organic" not in _new_text
+        and not any(v in _new_text.lower() for v in _verdicts),
+        "a widget drawn after the submit cleared the page when "
+        "changed; the limit is stated, not hidden"))
+
     return out
 
 
@@ -7541,6 +7793,14 @@ with st.form("sa_form"):
     _tk = st.text_input("Stock ticker",
                         placeholder="TDG · ROP · CRM — press Enter"
                         ).strip().upper()
+    # 13 Dec 2026: inside the form on purpose. Drawn after the submit,
+    # as it was, a change to it reran the script with the button
+    # unpressed and cleared the page.
+    _pct = st.number_input(
+        "Working cash floor, % of revenue (the shared convention; a "
+        "judgement box, not a filed figure)",
+        min_value=0.0, max_value=20.0,
+        value=MF_OP_CASH_PCT_DEFAULT * 100, step=0.5) / 100.0
     _sa_go = st.form_submit_button("Read the evidence", type="primary")
 
 if _sa_go and not _tk:
@@ -7564,15 +7824,11 @@ if _sa_go and _tk:
     _rev = _meta.get("rev_by_fy", {})
     _rd = _rec["rdates"]
 
-    _pct = st.number_input(
-        "Working cash floor, % of revenue (the shared convention; a "
-        "judgement box, not a filed figure)",
-        min_value=0.0, max_value=20.0,
-        value=MF_OP_CASH_PCT_DEFAULT * 100, step=0.5) / 100.0
     _rows, _head = sa_roic_rows(_years, _meta, _rec["facts"], _gi, _pct)
 
     # ── build both tables' rows first (the strip assembles from them) ──
     _tab1, _tab2, _gw_cells, _dcaps = [], [], [], []
+    _gw_raw = []
     _prev_end = None
     for _y in _years:
         _fy = _y.fy
@@ -7587,9 +7843,10 @@ if _sa_go and _tk:
             "Revenue $M": sa_cell(_rev.get(_fy)),
             "Growth %": sa_cell(sa_growth_cell(_rev, _fy)),
             "Acq spend $M": sa_cell(_acq["ser"].get(_fy)),
-            "Goodwill $M": sa_cell(_gwv),
-            "ΔGW $M": ("—*" if _dwhy else sa_cell(_dgw)),
+            "Goodwill $M": None,       # the pair is formatted below,
+            "ΔGW $M": None,            # once its one precision is known
         })
+        _gw_raw.append((_gwv, _dgw, _dwhy))
         _tab2.append({
             "FY": _fy,
             "Equity for deals $M": (f"{_y.A:,.1f}" if _y.A > 0 else "—"),
@@ -7600,6 +7857,10 @@ if _sa_go and _tk:
         if _dwhy:
             _dcaps.append(f"ΔGW FY{_fy}: {_dwhy}.")
         _prev_end = _end
+    _gw_nd = sa_gw_nd([_d for _g, _d, _w in _gw_raw])
+    for _row, (_g, _d, _w) in zip(_tab1, _gw_raw):
+        _row["Goodwill $M"] = sa_gw_cell(_g, _gw_nd)
+        _row["ΔGW $M"] = "—*" if _w else sa_gw_cell(_d, _gw_nd)
 
     # ── the summary strip: assembly, not opinion ──
     _sm = sa_summary(_rec["window"], _acq["ser"], _gw_cells, _rows)
@@ -7620,7 +7881,7 @@ if _sa_go and _tk:
 
     st.markdown(SA_REFUSAL)
     st.dataframe(pd.DataFrame(_tab1), hide_index=True,
-                 use_container_width=True)
+                 width="stretch")
     for _c in _dcaps:
         st.caption(_c)
     st.caption(sa_tagged_line(_acq["ser"], _rec["window"]))
@@ -7634,13 +7895,14 @@ if _sa_go and _tk:
     if _zs:
         st.info(_zs)
     st.caption(SA_DELTA_BUNDLE)
+    st.caption(SA_ROUNDING_GW)
 
     st.markdown("**Deal currency.** " + SA_TENSION + " The column "
                 "combines the engine's exclusions on purpose: an "
                 "offering can fund a deal, and a per-category header "
                 "would call that financing something it is not.")
     st.dataframe(pd.DataFrame(_tab2), hide_index=True,
-                 use_container_width=True)
+                 width="stretch")
 
     # ── ROIC with the goodwill counted ──
     st.subheader("Return on capital, with the goodwill counted")
@@ -7671,12 +7933,13 @@ if _sa_go and _tk:
                             if _r["excluded"] else ""),
         })
     st.dataframe(pd.DataFrame(_rt), hide_index=True,
-                 use_container_width=True)
+                 width="stretch")
     st.caption(SA_YEAR_END_CAVEAT)
     st.caption("The SBC-corrected column applies the year's own G − Ω "
                "to the same base, the kit's signature beside every "
                "figure it corrects; it refuses where Ω is not a "
                "measurement for the year.")
+    st.caption(SA_ROUNDING_RETURN)
 
     with st.expander("Notes and detail"):
         for _n in _rec["notes"]:
@@ -7684,7 +7947,7 @@ if _sa_go and _tk:
         st.markdown("**What was read from the filings (this page's own "
                     "lines)**")
         st.dataframe(pd.DataFrame(sa_tag_panel_rows(_rec)),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
         st.markdown("**Assumptions used**")
         st.code(f"working cash floor: {_pct:.1%} of revenue "
                 f"(default {MF_OP_CASH_PCT_DEFAULT:.0%}; shared with "
