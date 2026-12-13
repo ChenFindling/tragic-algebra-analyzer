@@ -7708,7 +7708,7 @@ if _rw_go and _tk:
         with st.expander("Tag panel — every element this page looked "
                          "for"):
             st.dataframe(pd.DataFrame(rw_tag_panel_rows(_rec)),
-                         hide_index=True, use_container_width=True)
+                         hide_index=True, width="stretch")
         _page_footer()
         st.stop()
 
@@ -7829,7 +7829,7 @@ if _rw_go and _tk:
                     + ("*" if _sv is None and _cv is not None
                        and _sti_map else "")})
     st.dataframe(pd.DataFrame(_t1), hide_index=True,
-                 use_container_width=True)
+                 width="stretch")
     _san = rw_sti_absent_note(_sti_abs_years)
     if _san:
         st.caption("\\* " + _san)
@@ -7880,7 +7880,7 @@ if _rw_go and _tk:
                         rw_cell(_fb / 1e6 if _fb is not None
                                 else None, _dp2)})
     st.dataframe(pd.DataFrame(_t2), hide_index=True,
-                 use_container_width=True)
+                 width="stretch")
     if _capex and _dark_capex:
         st.caption("Capex dashes — "
                    + "; ".join(rw_capex_dark_sent(f, _capex)
@@ -7943,7 +7943,7 @@ if _rw_go and _tk:
                           else "",
         })
     st.dataframe(pd.DataFrame(_t3), hide_index=True,
-                 use_container_width=True)
+                 width="stretch")
     _dn = rw_proceeds_dash_note(_window, _pro["ser"], _pro["cover"])
     if _dn:
         st.caption(_dn)
@@ -7957,7 +7957,7 @@ if _rw_go and _tk:
         st.markdown("**What was read from the filings (this page's "
                     "own lines)**")
         st.dataframe(pd.DataFrame(rw_tag_panel_rows(_rec)),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
         st.markdown("**Assumptions used**")
         st.code("position = cash + short term investments, "
                 "date-keyed at the latest annual balance date\n"
