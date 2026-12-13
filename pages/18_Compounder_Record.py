@@ -26,28 +26,32 @@ share divides the engine's own year by the engine's own count, never a
 second count read, and prints each year as measured. Financials route
 to the Financials Checker; foreign filers to the Non-US Checker.
 
-FIVE NAMED DIVERGENCES FROM PAGE 16, all ruled (the capital build is
+FOUR NAMED DIVERGENCES FROM PAGE 16, all ruled (the capital build is
 otherwise its own): balance dates come from each annual report's own
 latest instant and must agree with the operating-profit fact's period
 end; a dark short-term investments line enters at zero only when its
 nearest filed value is exactly zero; one page-local short-term
 investments rung fills dates the reader's elements leave dark, only
-where an overlap proves the join; a refusal says "first filed" when the
-line only starts after the balance date; and a year whose revenue is
-not read, or is superseded, refuses. The fifth follows from the first
+where an overlap proves the join; and a year whose revenue is not
+read, or is superseded, refuses. The fourth follows from the first
 and is not a page 16 defect: page 16 takes its dates from the revenue
 series and refuses a year without one before it sets the working-cash
 floor, so it never needs the rule; this page finds its dates elsewhere
-and must refuse by name. (The working-cash box also sits inside the
-form here, so changing it does not clear the page.)
+and must refuse by name. (There were five until 13 Dec 2026. This page
+said "first filed" where a line only starts after the balance date,
+and kept its working-cash box inside the form so that changing it did
+not clear the page. Page 16 took both that day, so neither is a
+difference now.)
 
 AFTER THE NINE LIVE RUNS (second deploy, 11 Dec 2026): every table
 takes one precision per unit and widens its decimals until each derived
 cell reproduces from the cells printed beside it, capped at six
 decimals, with a caption naming whatever still fails; no figure is
 changed to fit, and every figure is still computed from unrounded
-values. The capital addition is formatted by this page, because page
-16's helper chose its decimals row by row. Under the return table the
+values. The capital addition is formatted by this page, at the
+table's decimals. (Page 16's helper chose its decimals row by row at
+the time; since 13 Dec 2026 it takes one precision for its column, and
+still does not ask the return to reproduce.) Under the return table the
 page prints, when they apply: the zero-entry sentence once per filed
 zero, the proof of the join when the page-local rung serves a year, and
 page 16's three notes about a base short of the complete one, each only
@@ -72,6 +76,17 @@ engine's, the reader's order breaking a tie only. It compares the
 two revenue figures at the record table's base precision, cr_nd of the
 revenue figures before any widening (ruling 1a as amended), and the
 guard rows of this page's panel say so.
+
+AFTER THE QUEUE CLEAN-UP (fourth deploy, 13 Dec 2026, display only):
+the two cells that stood under no reproduction test are under one.
+"Retained" must be 100 less the "returned" printed beside it, and the
+pointer's share of the capital base must reproduce from the goodwill,
+the intangibles and the total printed in the latest year's addition;
+both in exact arithmetic, a tie counted as a failure. A share that
+does not reproduce widens the return table like any other cell of it.
+A "retained" that does not is named in the reinvestment caption,
+because no width can change it. Neither moves on the census names.
+The divergences from page 16 went from five to four the same day.
 
 The reader below is the Tragic Algebra Analyzer's, per the kit's
 per-page copy pattern, byte-verbatim with ZERO divergence: tool 1's
@@ -6217,7 +6232,8 @@ from pathlib import Path
 #
 # NAMED DIVERGENCES FROM PAGE 16 (Serial Acquirers), all Chen-ruled
 # 3 to 11 Dec 2026. The capital build and the return are page 16's;
-# these five things differ, and nothing else does:
+# these four things differ, and nothing else does (five until 13 Dec
+# 2026, when page 16 took this page's "first filed" wording):
 #   1. Balance dates come from each annual report's own latest instant
 #      (page 13's discovery), not from the revenue series, and must
 #      agree with the operating-profit fact's own period end.
@@ -6231,9 +6247,7 @@ from pathlib import Path
 #      when a balance date proves the join (INTU, 2022-07-31, $485.00M
 #      under both). The real fix is the span's element list; when it
 #      lands this rung is retired.
-#   4. The refusal says "first filed" when the nearest filed value is
-#      after the balance date, "last filed" when it is before.
-#   5. A year whose revenue is not read, or is superseded, refuses.
+#   4. A year whose revenue is not read, or is superseded, refuses.
 #      A consequence of 1, not a page 16 defect: page 16 takes its
 #      dates from the revenue series and refuses a year without one
 #      before it sets the working-cash floor. This page finds its
@@ -7677,9 +7691,9 @@ def cr_lapse_reason(label: str, fy: int, end: str,
                     dated: dict[str, float]) -> str:
     """Page 16's lapse refusal with the wording made true: "last filed"
     when the nearest filed value is at or before the balance date,
-    "first filed" when the line only starts later (page 16 says "last
-    filed" for both: MSFT FY2017, LRN FY2020 to FY2022, CLMB FY2016 and
-    FY2017)."""
+    "first filed" when the line only starts later (page 16 said "last
+    filed" for both until 13 Dec 2026: MSFT FY2017, LRN FY2020 to
+    FY2022, CLMB FY2016 and FY2017; it words it this way too now)."""
     near = cr_nearest(dated, end)
     if not near:
         return (f"no {label} fact at FY{fy}'s balance date ({end}); no "
@@ -7756,7 +7770,7 @@ def cr_capital_rows(years, meta: dict, facts: dict, gi: dict,
                     op_cash_pct: float, fy2d: dict, dups: dict,
                     sup: dict) -> tuple[list[dict], dict]:
     """One record per engine year, refusals named per year: page 16's
-    sa_roic_rows with this page's five named divergences. Year-end
+    sa_roic_rows with this page's four named divergences. Year-end
     capital on purpose; every instant at the year's own discovered
     balance date, which must equal the operating-profit fact's period
     end, or the year refuses rather than mix dates."""
@@ -7896,7 +7910,9 @@ def cr_addition(terms: list[float], total: float, nd: int) -> str:
     """The capital addition with every figure at the table's decimals
     (page 16's helper chose its decimals row by row, which put whole
     dollars and tenths in one table and let a return stop reproducing
-    from its own printed total: CLMB FY2025, live run of 11 Dec 2026)."""
+    from its own printed total: CLMB FY2025, live run of 11 Dec 2026.
+    Since 13 Dec 2026 it takes one precision for its column; it still
+    does not ask the return to reproduce, and says so on its page)."""
     return (" + ".join(cr_fmt(t, nd) for t in terms)
             + " = " + cr_fmt(total, nd))
 
@@ -8223,6 +8239,15 @@ def cr_rein_nd(rein: dict) -> tuple[int, int, list[str]]:
                      + cr_x(rein["pool_buy"], nd)) / den * 100,
                     f"{rein['returned']:.1%}", 1):
                 out.append("share returned")
+            # 13 Dec 2026 (the open pin of 12 Dec): "retained" prints
+            # from the unrounded figure, and a reader takes it as 100
+            # less the "returned" printed beside it. Tested like every
+            # other cell. No width of the totals can change either
+            # printed share, so a failure here reaches the caption.
+            if rein["retained"] >= 0 and not cr_same(
+                    100 - cr_dec(f"{rein['returned']:.1%}"),
+                    f"{rein['retained']:.1%}", 1):
+                out.append("share retained")
         return out
     rows = [r for r in rein["rows"] if not r["excluded"]]
     pool = [r for r in rows if r["fy"] in rein["pool"]]
@@ -8319,6 +8344,25 @@ def cr_pointer(acq_ser: dict, window: list[int], gw_cells: dict,
                      "base.")
     parts.append(CR_SA_POINTER_TAIL)
     return " ".join(parts)
+
+
+def cr_pointer_fails(pointer: str, latest_row: dict, nd: int) -> list[str]:
+    """The pointer's share of the capital base, when the pointer prints
+    one, against the goodwill, the intangibles and the total as the
+    return table's addition prints them at nd decimals: exact
+    arithmetic, a tie a failure (13 Dec 2026, the open pin of 12 Dec).
+    Empty when the pointer does not fire or leaves the clause out."""
+    if not pointer or not (latest_row.get("cap_in")
+                           and latest_row.get("roic") is not None):
+        return []
+    share = (latest_row["gw"] + latest_row["int"]) / latest_row["cap_in"]
+    tot = cr_x(latest_row["cap_in"], nd)
+    if tot <= 0 or not cr_same(
+            (cr_x(latest_row["gw"], nd) + cr_x(latest_row["int"], nd))
+            / tot * 100, f"{share:.1%}", 1):
+        return [f"FY{latest_row['fy']} goodwill and intangibles share "
+                "of the base"]
+    return []
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -8831,12 +8875,25 @@ def cr_build(rec: dict, op_cash_pct: float) -> dict:
             "Why a cell is blank": "; ".join(why),
         })
 
+    # 13 Dec 2026: the pointer is assembled here, ahead of the return
+    # table (it was assembled after the reinvestment lines), because its
+    # share of the base is now one of the cells that table must
+    # reproduce. The block is moved, not changed; the pointer's own
+    # figures take no decimals from the table.
+    gw_cells = {}
+    for fy in window:
+        end = fy2d.get(fy)
+        if end and fy not in dups and not rec["gi"]["gw_never"]:
+            gw_cells[fy] = cr_at(rec["gi"]["gw"], end)
+    pointer = cr_pointer(rec["acq"]["ser"], window, gw_cells, cap_rows[-1])
+
     # ── return on capital: one precision for the table and its windows ──
     ronc = cr_ronc(cap_rows, fy2d)
     # Base of one decimal, like every money table on this page: a
     # refused row still shows its operating profit as the record does.
     nd_cap, fails["return"] = cr_widen(
-        1, lambda nd: cr_cap_fails(cap_rows, ronc, nd, nd_m))
+        1, lambda nd: (cr_cap_fails(cap_rows, ronc, nd, nd_m)
+                       + cr_pointer_fails(pointer, cap_rows[-1], nd)))
     cr_ronc_finish(ronc, nd_cap)
     t_cap = []
     for r in cap_rows:
@@ -8920,13 +8977,6 @@ def cr_build(rec: dict, op_cash_pct: float) -> dict:
                   f"{cr_fy_span(sd['events'])} for a jump in the share "
                   "count.")
         rein_lines.append(s)
-
-    gw_cells = {}
-    for fy in window:
-        end = fy2d.get(fy)
-        if end and fy not in dups and not rec["gi"]["gw_never"]:
-            gw_cells[fy] = cr_at(rec["gi"]["gw"], end)
-    pointer = cr_pointer(rec["acq"]["ser"], window, gw_cells, cap_rows[-1])
 
     holes = cr_holes(window, rev)
     rev_notes = []
@@ -9726,7 +9776,22 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
                 bad.append("pool buybacks total")
             if not rd(dv(dq(dv_) + dq(buy), dq(oe)) * 100, ret, 1):
                 bad.append("share returned")
+            mr = _re.search(r"; retained ([\d.,-]+)%\.", line)
+            if mr and _D(100) - dq(ret) != dq(mr.group(1)):
+                bad.append("share retained")
         return bad
+
+    def repro_pointer(m) -> list[str]:
+        mm = _re.search(r"are ([\d.,-]+)% of the FY(\d+) capital base",
+                        m["pointer"])
+        if not mm:
+            return []
+        key = "Capital, deals counted (the addition)"
+        row = next(r for r in m["t_cap"] if r["FY"] == int(mm.group(2)))
+        terms, total = row[key].split(" = ")
+        t = [dq(x) for x in terms.split(" + ")]
+        return ([] if rd(dv(t[1] + t[2], dq(total)) * 100, mm.group(1), 1)
+                else ["pointer share of the base"])
 
     def clean(fn, names=names5 + ("small",)):
         for nm in names:
@@ -11216,6 +11281,111 @@ def cr_self_test() -> list[tuple[str, bool, str]]:
       "a CLMB-sized record widens; the large filers stay at one "
       "decimal; 1,600.0 to 1,700.0 is named in the caption, not widened")
 
+    # ── 13 Dec 2026: the two open pins of 12 Dec, closed ─────────────
+    def c65():
+        okk, got = clean(repro_rein)
+        if not okk:
+            return False, got
+
+        def one_year(div, buy, oe):
+            r = (div + buy) / oe
+            return {"rows": [{"fy": 2025, "oe": oe, "div": div, "buy": buy,
+                              "excluded": ""}],
+                    "buy_total": buy, "oe_total": oe, "buy_share": buy / oe,
+                    "pool": [2025], "div_total": div, "pool_buy": buy,
+                    "pool_oe": oe, "returned": r, "retained": 1.0 - r}
+        # Constructed pools, one year each. 4,011 over 20,000: 20.1%
+        # returned, 79.9% retained, clean. 81.25 over 12,500 is 0.65%
+        # exactly: the totals print 32.5 and 48.8, from which the 0.7%
+        # returned reproduces, but the float complement prints 99.4%,
+        # and 0.7 and 99.4 do not make 100. That cell stood under no
+        # test until 13 Dec 2026. 70 over 20,000 is 0.35% from exact
+        # totals: both shares fail, at every width. More than
+        # everything returned prints no retained figure, so none is
+        # tested.
+        clean_fx, lone = one_year(1000.0, 3011.0, 20000.0), one_year(
+            32.5, 48.75, 12500.0)
+        tie = one_year(30.0, 40.0, 20000.0)
+        over = one_year(21000.0, 3011.0, 20000.0)
+        # the reader must catch a page that prints the wrong cell
+        ms = b("MSFT")
+        line = next(x for x in ms["rein_lines"] if "; retained " in x)
+        fake = dict(ms)
+        fake["rein_lines"] = [x.replace("; retained 63.8%.",
+                                        "; retained 63.9%.")
+                              for x in ms["rein_lines"]]
+        pairs = (("68.0%", "32.0%"), ("50.3%", "49.7%"), ("90.2%", "9.8%"))
+        return (cr_rein_nd(clean_fx) == (1, 1, [])
+                and (f"{lone['returned']:.1%}", f"{lone['retained']:.1%}")
+                == ("0.7%", "99.4%")
+                and cr_rein_nd(lone) == (1, 1, ["share retained"])
+                and "share retained" in cr_cap_caption(cr_rein_nd(lone)[2])
+                and cr_rein_nd(tie)[2] == ["share returned",
+                                           "share retained"]
+                and cr_rein_nd(over)[2] == []
+                and "Returned 36.2% of them; retained 63.8%." in line
+                and all(cr_same(100 - cr_dec(a), z, 1) for a, z in pairs)
+                and not cr_same(100 - cr_dec("0.7%"), "99.4%", 1)
+                and repro_rein(ms) == []
+                and repro_rein(fake) == ["share retained"]), (
+            f"{cr_rein_nd(clean_fx)} {cr_rein_nd(lone)} {cr_rein_nd(tie)} "
+            f"{cr_rein_nd(over)} {line[-45:]}")
+    t("CR 65: 'retained' is 100 less the 'returned' printed beside it, "
+      "in exact arithmetic on the two printed cells, on every census "
+      "name; a cell that is not is named in the caption", c65,
+      "the live pairs of 11 Dec 2026 hold (MSFT 68.0 and 32.0, CLMB "
+      "50.3 and 49.7, CTSH 90.2 and 9.8); 0.7% beside 99.4% is named")
+
+    def c66():
+        okk, got = clean(repro_pointer)
+        if not okk:
+            return False, got
+        ms = b("MSFT")
+        # MSFT FY2026 as the Serial Acquirers page printed it live on
+        # 13 Dec 2026: 313,076 + 119,651 + 18,609 = 451,336, and
+        # 138,260 over 451,336 is the 30.6% of the pointer.
+        live = {"fy": 2026, "cap_in": 451336.0, "gw": 119651.0,
+                "int": 18609.0, "roic": 0.344}
+        ptr = "x are 30.6% of the FY2026 capital base. y"
+        # 0.31 over 1.04 is 29.8%; 0.3 over 1.0 is not, so the table
+        # takes a second decimal. 100 over 1,600 is 6.25% at every
+        # width: named, not widened.
+        thin = {"fy": 2025, "cap_in": 1.04, "gw": 0.31, "int": 0.0,
+                "roic": 0.1}
+        tie = {"fy": 2025, "cap_in": 1600.0, "gw": 60.0, "int": 40.0,
+               "roic": 0.1}
+        name = "FY2025 goodwill and intangibles share of the base"
+        fake = dict(ms)
+        fake["pointer"] = ms["pointer"].replace("30.6% of the FY2026",
+                                                "30.7% of the FY2026")
+        return (cr_pointer_fails(ptr, live, 1) == []
+                and cr_pointer_fails(ptr, thin, 1) == [name]
+                and cr_pointer_fails(ptr, thin, 2) == []
+                and cr_widen(1, lambda nd: cr_pointer_fails(ptr, thin, nd))
+                == (2, [])
+                and all(cr_pointer_fails(ptr, tie, nd) == [name]
+                        for nd in (1, 3, 6))
+                and cr_widen(1, lambda nd: cr_pointer_fails(ptr, tie, nd))
+                == (1, [name])
+                and cr_pointer_fails("", live, 1) == []
+                and cr_pointer_fails(ptr, dict(thin, roic=None), 1) == []
+                and cr_pointer_fails(ptr, dict(thin, cap_in=None), 1) == []
+                and "30.6% of the FY2026 capital base" in ms["pointer"]
+                and _local.count("+ cr_pointer_" + "fails(pointer, "
+                                 "cap_rows[-1], nd)))") == 1
+                and 0 < _local.find("pointer = cr_" + "pointer(")
+                < _local.find("nd_cap, fails[" + '"return"] = cr_widen(')
+                < _local.find("+ cr_pointer_" + "fails(pointer, ")
+                and repro_pointer(ms) == []
+                and repro_pointer(fake) == ["pointer share of the base"]
+                and repro_pointer(b("BRBR")) == [])
+    t("CR 66: the pointer's share of the capital base reproduces from "
+      "the goodwill, the intangibles and the total printed in the "
+      "latest year's addition, in exact arithmetic; the return table "
+      "widens for it like any other cell, and a tie is named", c66,
+      "MSFT: 119,651 and 18,609 over 451,336 is 30.6%; BRBR prints no "
+      "share because its capital refuses")
+
     return out
 
 
@@ -11349,13 +11519,13 @@ if _cr_go and _tk:
         st.dataframe(pd.DataFrame(
             [{"Element": c, "Annual-form dates": len(cr_by_date(
                 _rec["facts"], c))} for c in _CR_DISCOVERY]),
-            hide_index=True, use_container_width=True)
+            hide_index=True, width="stretch")
         _page_footer()
         st.stop()
 
     _b = cr_build(_rec, _pct)
     _df = lambda rows: st.dataframe(pd.DataFrame(rows), hide_index=True,
-                                    use_container_width=True)
+                                    width="stretch")
 
     # ── the strip: counts and filed figures, assembled from the tables ──
     for _col, _m in zip(st.columns(4), _b["strip"]):
