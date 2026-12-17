@@ -62,7 +62,8 @@ Run:  streamlit run Home.py
 """
 
 # ══════════════════════════════════════════════════════════════════════
-#  THE MENU MAP — FROZEN (toolkit pass, 12 Sep 2026)
+#  THE MENU MAP — FROZEN (toolkit pass, 12 Sep 2026; brought up to Home's
+#  map of eighteen entries in the READER session, 14 Dec 2026)
 #
 #      Home (entrypoint)
 #      1   Tragic Algebra Analyzer
@@ -72,6 +73,16 @@ Run:  streamlit run Home.py
 #      6   NonUS Checker                (page title: Non-US Checker)
 #      7   DCF Evaluator
 #      8   (reserved: the watchlist page)
+#      9   Expectations
+#      10  EPV
+#      11  Magic Formula
+#      12  Net-Nets
+#      13  Piotroski F-Score
+#      14  Dividends
+#      15  Altman Z-Score
+#      16  Serial Acquirers
+#      17  Runway & Dilution
+#      18  Compounder Record
 #      99  Return Calculator            (structurally last for the life of the kit)
 #
 #  3 is retired; never reuse a number. User-facing text names pages by
@@ -85,9 +96,42 @@ Run:  streamlit run Home.py
 
 from __future__ import annotations
 
+# READER session (14 Dec 2026): the tuple holds every label of Home's MENU,
+# in Home's order. home_menu_labels() reads Home.py from disk and the suite
+# compares the two, so a page added to Home cannot be missing here.
 FROZEN_MENU = ("Tragic Algebra Analyzer", "100-Bagger Checker", "Inflection Checker",
                "Financials Checker", "Non-US Checker", "DCF Evaluator",
+               "Expectations", "EPV", "Magic Formula", "Net-Nets",
+               "Piotroski F-Score", "Dividends", "Altman Z-Score",
+               "Serial Acquirers", "Runway & Dilution", "Compounder Record",
                "Return Calculator")
+
+
+def home_menu_labels() -> list[str] | None:
+    """Home.py's MENU labels in order, read from disk; None when the file
+    cannot be read or parsed. Home.py is looked for beside this file (the
+    Baselines app sits at the repo root, next to it) and then one folder
+    up (a page in pages/). Parsed, never imported: importing Home would
+    run its page."""
+    import ast as _ast
+    from pathlib import Path as _Path
+    _here = _Path(__file__).resolve().parent
+    for _home in (_here / "Home.py", _here.parent / "Home.py"):
+        try:
+            _tree = _ast.parse(_home.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError, ValueError):
+            continue
+        for _node in _tree.body:
+            _tgt = (_node.target if isinstance(_node, _ast.AnnAssign)
+                    else _node.targets[0] if isinstance(_node, _ast.Assign)
+                    else None)
+            if isinstance(_tgt, _ast.Name) and _tgt.id == "MENU":
+                try:
+                    return [_row[2] for _row in _ast.literal_eval(_node.value)]
+                except (ValueError, TypeError, IndexError):
+                    return None
+        return None
+    return None
 
 
 def _route_ok(sentence: str) -> bool:
@@ -2544,7 +2588,8 @@ def dual_class_signal(outstanding: dict[int, float], wavg: dict[int, float],
 
 def share_route_note(kind: str, was: float, wavg: float, route: str,
                      covered: int, window: int, last_fy: int,
-                     factor: float = 1.0, any_T: bool = True) -> str:
+                     factor: float = 1.0, any_T: bool = True,
+                     first_fy: int | None = None) -> str:
     """Explain why the tagged share count was put aside, and for which reason.
 
     There were two wordings for three situations, so the third borrowed the
@@ -2557,6 +2602,14 @@ def share_route_note(kind: str, was: float, wavg: float, route: str,
     the post-filing split adjustment, so Booking printed 64.5M against 32.6M
     while every other share figure on the page was post-split by 25 — the ratio
     was right and both numbers were on a basis the reader could not see.
+
+    A fourth kind, "late" (READER session, 14 Dec 2026). BellRing's tagged
+    series is two annual facts, FY2025 120.8M and FY2026 116.3M: two distinct
+    values, so the static test fired and the note said the count "barely
+    moved" about a count that fell 3.7%. The sparse wording would have been
+    wrong too ("the series stops at FY2026" about a series that reaches the
+    latest year). The series is short because it STARTS late, and the note
+    says that. See share_route_kind for the order of the four.
     """
     if kind == "treasury" and was <= wavg:
         # A wiring error upstream once fed this branch a count BELOW the
@@ -2588,6 +2641,14 @@ def share_route_note(kind: str, was: float, wavg: float, route: str,
                  "The share count barely moved across the whole window, which a real "
                  "outstanding count almost never does, so the ")
                 + "tag being read is not shares outstanding. Switched to {}.").format(route)
+    if kind == "late":
+        return ("The tagged share count is not wrong, there is too little of it: {} of the {} "
+                "years in this window carry one and the series only starts at FY{}. A year "
+                "with no count shows no share change, so its whole buyback would fall on "
+                "employees. {}"
+                ).format(covered, window, first_fy,
+                         "Kept it anyway — nothing else covers this window better."
+                         if route == "the tagged share count" else f"Switched to {route}.")
     # sparse: nothing wrong with the figures, there are just too few of them
     return ("The tagged share count is not wrong, there is too little of it: {} of the {} years "
             "in this window carry one and the series stops at FY{}. A year with no count shows "
@@ -2595,6 +2656,72 @@ def share_route_note(kind: str, was: float, wavg: float, route: str,
             ).format(covered, window, last_fy,
                      "Kept it anyway — nothing else covers this window better."
                      if route == "the tagged share count" else f"Switched to {route}.")
+
+
+def share_route_kind(treasury: bool, static: bool, sparse: bool,
+                     first_fy: int, last_fy: int,
+                     win_first: int, win_last: int) -> str:
+    """Which of share_route_note's four wordings describes the tagged series.
+
+    Treasury first, as before. Then "late": the series covers fewer than 60%
+    of the window's years (sparse), reaches the window's latest year and
+    begins after the window's first year. It is chosen AHEAD of static,
+    because a series of two annual facts always has two distinct values or
+    fewer and would otherwise be called a count that barely moved. Then
+    static, then sparse. This chooses a sentence only: which series the
+    ladder serves is decided by the tests themselves, untouched."""
+    if treasury:
+        return "treasury"
+    if sparse and last_fy == win_last and first_fy > win_first:
+        return "late"
+    return "static" if static else "sparse"
+
+
+def withholding_stops_note(cw_fys, g_fys, none_found: bool) -> str | None:
+    """The tax-withholding line stops two or more years before stock comp.
+
+    The old README limitation "cash-flow lines that stop early", flagged at
+    last (READER session, 14 Dec 2026). Amgen's withholding line ends at
+    FY2019 while its stock-comp line runs to FY2025; the tag panel showed
+    it and no note said so. Both years are the series' own latest years,
+    the ones the tag panel prints. It states a possibility, not a cause.
+
+    `none_found` is the condition of the "No tax-withholding line found"
+    block in load(). Where that block prints, this note does not (Chen,
+    14 Dec 2026): a line that ends before the window begins would
+    otherwise be called both not found and last read for a year."""
+    if none_found or not cw_fys or not g_fys:
+        return None
+    cw_last, g_last = max(cw_fys), max(g_fys)
+    if g_last - cw_last < 2:
+        return None
+    return ("**The tax-withholding line stops before stock comp does.** Tax withheld on "
+            f"vesting was last read for FY{cw_last}; GAAP stock comp runs to FY{g_last}. The "
+            "filer may have stopped withholding shares, or the figure may have moved to a tag "
+            f"this reader does not know. If it moved, the years after FY{cw_last} carry no "
+            "withholding cost and owners' earnings for those years are too high. The tag "
+            "panel shows the line's latest year.")
+
+
+def fact_years(ser) -> list[int]:
+    """The fiscal years in which a line carried a fact, a filed zero
+    included. Year.T and Year.G read 0.0 for a year with no fact and for a
+    filed zero alike; this is what tells the two apart (READER session,
+    14 Dec 2026, R7). Returned by load() beside the figures, which it does
+    not touch."""
+    return sorted(ser or {})
+
+
+BUYBACK_DASH_KEY = ("In Buybacks, a dash is a year with no buyback fact; a zero is a "
+                    "filed zero.")
+
+
+def buyback_cell(value: float, read: bool, fmt: str) -> str:
+    """A Buybacks cell as text: the figure in the table's own format where
+    a buyback fact was read, a dash where none was. Text, not a number:
+    Streamlit's grid paints the word None for a missing number, whatever
+    the styler says (rendered on 1.68.0, 14 Dec 2026)."""
+    return fmt.format(value) if read else "—"
 
 
 def holes_note(fys) -> str | None:
@@ -2987,6 +3114,24 @@ def calendar_avg(closes: dict[str, float]) -> dict[int, float]:
     return {y: sum(vs) / len(vs) for y, vs in by_year.items() if vs}
 
 
+PASTE_BUYBACK_KEY = ("In Buybacks, a dash is a year you left blank; a zero is a "
+                     "zero you typed.")
+
+
+def paste_buyback_fys(rows: list[dict]) -> list[int]:
+    """The typed years whose Buybacks cell holds a figure, a typed 0
+    included (READER session, 14 Dec 2026, R7). Blank is not zero: a year
+    whose cell was left empty prints a dash in the year table, as a year
+    with no buyback fact does when the figures come from filings. The
+    arithmetic is untouched; paste_build has always read a blank as 0.0."""
+    out = set()
+    for r in rows:
+        fy = _cell(r.get("FY"))
+        if fy is not None and _cell(r.get("Buybacks")) is not None:
+            out.add(int(fy))
+    return sorted(out)
+
+
 def paste_price_gate(years: list) -> tuple[str, str]:
     """(error, note) for price coverage of typed years.
 
@@ -3188,6 +3333,7 @@ def load(ticker: str, n_years: int = 10, price_symbol: str = "", ads_ratio: floa
                               "TreasuryStockCommonSharesHeld"], unit="shares")
     _share_route = "as tagged"
     _route_note, _route_extra = None, None
+    _route_first = None
     if _wv and shares_out:
         _lat, _latw = max(shares_out), max(_wv)
         _win0 = sorted(series["N"])[-n_years:]
@@ -3247,7 +3393,10 @@ def load(ticker: str, n_years: int = 10, price_symbol: str = "", ads_ratio: floa
             # weighted-average diluted count of 816.0M — that far above the
             # average means issued shares" about a figure BELOW the average.
             _t_fy = _treas_fy if _treasury and _treas_fy is not None else _lat
-            _route_note = ("treasury" if _treasury else "static" if _static else "sparse",
+            _route_first = min(_covered_by)
+            _route_note = (share_route_kind(_treasury, _static, _sparse,
+                                            _route_first, max(_covered_by),
+                                            _win0[0], _win0[-1]),
                            _covered_by.get(_t_fy, _was) if _treasury else _was,
                            _wv.get(_t_fy, _wv[_latw]) if _treasury else _wv[_latw],
                            _share_route,
@@ -3364,7 +3513,8 @@ def load(ticker: str, n_years: int = 10, price_symbol: str = "", ads_ratio: floa
 
     if _route_note:
         notes.append(share_route_note(*_route_note, factor=_split_factor,
-                                      any_T=bool(series.get("T"))))
+                                      any_T=bool(series.get("T")),
+                                      first_fy=_route_first))
     if _route_extra:
         notes.append(_route_extra)
 
@@ -3671,6 +3821,13 @@ def load(ticker: str, n_years: int = 10, price_symbol: str = "", ads_ratio: floa
     if _holes:
         notes.append(_holes)
 
+    # READER session (14 Dec 2026). The last argument is the condition of the
+    # block below, word for word: where that block prints, this note does not.
+    _ws = withholding_stops_note(series.get("Cw", {}), series.get("G", {}),
+                                 not any(y.Cw for y in years) and not capped_any)
+    if _ws:
+        notes.append(_ws)
+
     if not any(y.Cw for y in years) and not capped_any:
         # The "flattering" claim holds only where the GAAP charge itself read.
         # On Shell neither read, and the buyback was charged in full as stock
@@ -3932,7 +4089,12 @@ def load(ticker: str, n_years: int = 10, price_symbol: str = "", ads_ratio: floa
                           # price route travel with the data, so the UI can
                           # label every money figure and gate the live price.
                           "currency": ccy, "px_sym": _px_sym, "px_ccy": _px_ccy,
-                          "ads_ratio": ads_ratio, "typed": False}
+                          "ads_ratio": ads_ratio, "typed": False,
+                          # READER session (14 Dec 2026), R7: the fiscal years
+                          # in which the buyback line carried a fact, a filed
+                          # zero included. An added key only: Year.T and every
+                          # total are as they were.
+                          "buyback_fys": fact_years(series.get("T"))}
 
 
 
@@ -6750,6 +6912,82 @@ def self_test() -> list[tuple[str, bool, str]]:
                 _g1 >= 0 and _g2 >= 0 and _g3 >= 0,
                 "own-source scan: the three sites the guard must hold"))
 
+    # ── READER session, commit 1 (14 Dec 2026) ───────────────────────────
+    # The same edits as the Tragic Algebra Analyzer's reader took, proven
+    # here on this page's own copy. Needles are split so that this text
+    # cannot match itself.
+    from pathlib import Path as _P21
+    _src21 = _P21(__file__).read_text(encoding="utf-8")
+    _hm210 = home_menu_labels()
+    out.append(("FROZEN_MENU equals the labels of Home's MENU, read from Home.py on "
+                "disk, in order",
+                _hm210 is not None and list(FROZEN_MENU) == _hm210,
+                "Home.py could not be read or parsed" if _hm210 is None
+                else "Home on disk: " + ", ".join(_hm210)))
+    _late213 = share_route_note("late", 116.3e6, 118.0e6,
+                                "the weighted-average diluted count", 2, 9, 2026,
+                                first_fy=2025)
+    out.append(("A tagged share series that starts late says so, ahead of the 'barely moved' "
+                "wording (BRBR)",
+                _late213 == ("The tagged share count is not wrong, there is too little of it: "
+                             "2 of the 9 years in this window carry one and the series only "
+                             "starts at FY2025. A year with no count shows no share change, so "
+                             "its whole buyback would fall on employees. Switched to the "
+                             "weighted-average diluted count.")
+                and share_route_kind(False, True, True, 2025, 2026, 2018, 2026) == "late"
+                and share_route_kind(True, True, True, 2025, 2026, 2018, 2026) == "treasury"
+                and share_route_kind(False, True, False, 2025, 2026, 2018, 2026) == "static"
+                and share_route_kind(False, True, True, 2018, 2026, 2018, 2026) == "static"
+                and share_route_kind(False, False, True, 2010, 2012, 2017, 2026) == "sparse"
+                and share_route_kind(False, False, True, 2010, 2026, 2017, 2026) == "sparse"
+                and _src21.count("share_route_kind(_treasury, _static, " + "_sparse,") == 1
+                and _src21.count("first_fy=_route" + "_first))") == 1,
+                "treasury, late, static, sparse"))
+    _ws214 = withholding_stops_note({2018: 1, 2019: 1}, {2024: 1, 2025: 1}, False)
+    out.append(("The stops-early note fires at two years behind, is silent at one, and is "
+                "never printed where the no-withholding-line note is",
+                _ws214 == ("**The tax-withholding line stops before stock comp does.** Tax "
+                           "withheld on vesting was last read for FY2019; GAAP stock comp runs "
+                           "to FY2025. The filer may have stopped withholding shares, or the "
+                           "figure may have moved to a tag this reader does not know. If it "
+                           "moved, the years after FY2019 carry no withholding cost and "
+                           "owners' earnings for those years are too high. The tag panel shows "
+                           "the line's latest year.")
+                and withholding_stops_note({2023: 1}, {2025: 1}, False) is not None
+                and withholding_stops_note({2024: 1}, {2025: 1}, False) is None
+                and withholding_stops_note({}, {2025: 1}, False) is None
+                and withholding_stops_note({2019: 1}, {}, False) is None
+                and withholding_stops_note({2010: 1, 2011: 1}, {2024: 1, 2025: 1}, True) is None
+                and _src21.count("not any(y.Cw for y in years) and not " + "capped_any") == 2
+                and _src21.count("    if _ws:\n" + "        notes.append(_ws)\n") == 1,
+                "a line that ends before the window begins prints the old note alone"))
+    out.append(("load() returns the fiscal years with a buyback fact; a filed zero counts as "
+                "a fact; the year table prints a dash only where none was read, with its key "
+                "sentence under it",
+                fact_years({2019: ("s", "e", 0.0), 2021: ("s", "e", 5e6)}) == [2019, 2021]
+                and fact_years({}) == [] and fact_years(None) == []
+                and _src21.count('"buyback_fys": fact_years(series.get(' + '"T"))') == 1
+                and buyback_cell(0.0, True, "{:,.1f}") == "0.0"
+                and buyback_cell(0.0, False, "{:,.1f}") == "—"
+                and buyback_cell(1234.5, True, "{:,.1f}") == "1,234.5"
+                and BUYBACK_DASH_KEY == ("In Buybacks, a dash is a year with no buyback fact; "
+                                         "a zero is a filed zero.")
+                and _src21.count('"Buybacks": buyback_cell(y.T, y.fy in _bbf, ' + '_mfmt),') == 1
+                and _src21.count('"Buybacks": ' + 'y.T') == 0
+                and _src21.count("hide_index=True)\n" + " " * 8 + "st.caption(PASTE_BUYBACK"
+                                 + '_KEY if pre.get("typed") else BUYBACK_DASH_KEY)') == 1,
+                "an added key; Year.T and every total untouched"))
+    _rows217 = [{"FY": 2021, "Buybacks": ""}, {"FY": 2022, "Buybacks": 0},
+                {"FY": 2023, "Buybacks": "12.5"}, {"FY": 2024}, {"FY": "", "Buybacks": 3}]
+    out.append(("Paste mode: a blank Buybacks cell is a year with no figure and a typed 0 is "
+                "a figure; the key sentence under the table says so in the typist's terms",
+                paste_buyback_fys(_rows217) == [2022, 2023]
+                and paste_buyback_fys([]) == []
+                and PASTE_BUYBACK_KEY == ("In Buybacks, a dash is a year you left blank; a "
+                                          "zero is a zero you typed.")
+                and _src21.count('"buyback_fys": paste_buyback' + '_fys(_rows)}') == 1,
+                "blank is not zero"))
+
     return out
 
 
@@ -7047,7 +7285,8 @@ if PASTE:
                       "ticker": _p_name.strip().upper(), "shares": _p_shares,
                       "growth": _p_growth, "sic": "", "sic_desc": "", "financial": False,
                       "currency": _p_ccy, "px_sym": _p_sym, "px_ccy": _p_ccy,
-                      "ads_ratio": 1.0, "typed": True, "price_seed": _p_now}
+                      "ads_ratio": 1.0, "typed": True, "price_seed": _p_now,
+                      "buyback_fys": paste_buyback_fys(_rows)}
             st.session_state.update(nu_years=_p_years, nu_notes=_p_notes, nu_pre=_p_pre,
                                     nu_tk=_p_name.strip().upper())
     if st.session_state.get("nu_pre", {}).get("typed"):
@@ -7620,19 +7859,25 @@ if years and ticker and st.session_state.get("nu_tk") == ticker:
         # PDEX: one decimal count for all five dollar columns, chosen from
         # the table's own largest value. See money_decimals.
         _mfmt = money_fmt([v for y in years for v in (y.N, y.G, y.T, y.omega, y.OE)])
+        # READER session (14 Dec 2026), R7: Buybacks is a text cell, the
+        # same characters as before where a figure was read (or typed) and
+        # a dash where none was. See buyback_cell.
+        _bbf = set(pre["buyback_fys"])
         st.dataframe(pd.DataFrame([{
             "FY": f"{y.fy}*" if y.excluded else str(y.fy),
-            "Net income": y.N, "GAAP SBC": y.G, "Buybacks": y.T,
+            "Net income": y.N, "GAAP SBC": y.G,
+            "Buybacks": buyback_cell(y.T, y.fy in _bbf, _mfmt),
             "Share change": y.dS, "Avg price": y.price, "True SBC cost": y.omega,
             "Owners' earnings": y.OE,
             # Formatted here rather than left to the styler: st.dataframe does
             # not honour na_rep and prints a bare "None" into the cell, which
             # reads like a failure rather than a deliberate blank.
             "ΔE": _dE_text(dE_cell(y.N, y.dE, _med_N))} for y in years]).style.format({
-                "Net income": _mfmt, "GAAP SBC": _mfmt, "Buybacks": _mfmt,
+                "Net income": _mfmt, "GAAP SBC": _mfmt,
                 "Share change": "{:+,.1f}", "Avg price": _cs + "{:,.2f}", "True SBC cost": _mfmt,
                 "Owners' earnings": _mfmt}, na_rep="—"),
             width='stretch', hide_index=True)
+        st.caption(PASTE_BUYBACK_KEY if pre.get("typed") else BUYBACK_DASH_KEY)
         if _blank_dE:
             st.caption(
                 "ΔE reads n/a for "

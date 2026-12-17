@@ -639,8 +639,9 @@ prevent. An intangibles line filed under the finite lived element counts only wh
 filer also presents goodwill, because a company with no goodwill anywhere whose
 intangibles element suddenly reads is presenting something else under that name.
 
-A company that never tagged an acquisition payment gets a clean answer saying so, which
-is different from a stale line, and the page names which it found. There is a tension
+Where a company never tagged an acquisition payment under the elements this page reads,
+the page says so. It also says so where the tagged payments stop before the years shown. In
+both cases it adds that not tagged is not the same as not made. There is a tension
 with the main page, stated in the open: the Tragic Algebra Analyzer excludes deal
 issuance from its dilution measure because it is not compensation, and the price of that
 correct ruling is that a roll-up's deal currency is invisible there. This page shows it
@@ -838,14 +839,22 @@ pages, and it sits last in the menu on purpose.
   line are still a genuine gap.
 * **M&A share issuance.** Deducted where XBRL tags it, and whole years are excluded when the
   share count jumps more than 15%. Smaller untagged issuance still inflates ΔS.
+* **Acquisition payments under a filer's own element.** The Serial Acquirers and Compounder
+  Record pages read acquisition payments from the standard elements only. A filer that
+  reports them under an element of its own shows no payment on these pages, and both pages
+  say that a payment not tagged is not the same as a payment not made. Microsoft is the
+  example: its filings carry no payment under those elements after fiscal 2011, while its
+  goodwill went on rising.
 * **Owner earnings normalisation.** Where ΔE is negative or absurd, the figure must be set by
   hand. Burry does the same: DocuSign's ΔE is deeply negative, yet he assigns ~$195M of
   forward owner earnings on judgement.
 * **Paylocity** remains unreconciled against its published IV15. Burry states that he applies
   a judgement discount to Paylocity's ΔE rather than the calculated figure; its size is not
   recoverable from the article, so the app cannot reproduce it.
-* **Cash-flow lines that stop early.** A withholding or proceeds line that ends while stock
-  comp continues shows in the tag panel but is not yet flagged in the notes.
+* **Cash-flow lines that stop early.** If the tax-withholding line ends two or more years
+  before the stock comp line, the notes flag it. A proceeds line that ends early is not
+  flagged. It still shows in the tag panel, and its error runs in the cautious direction: a
+  missing credit makes owners' earnings too low, not too high.
 * **Fiscal year-end changes.** Years are labelled by the calendar year they end in, so a
   company that moved its year end (Build-A-Bear, 2018) reads as having a missing year. The
   note now says which of the two it might be; it cannot yet tell them apart.
